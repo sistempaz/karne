@@ -60,10 +60,12 @@ tr.tik:active{background:var(--mavi2)}
 .gunbas:first-child{margin-top:0}
 .mus{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--cizgi);font-size:13.5px}
 .mus small{color:var(--gri);white-space:nowrap}
+.mus small.iyi{color:var(--yesil)}.mus small.kotu{color:var(--kirmizi)}
 .bos{color:var(--gri);text-align:center;padding:18px 6px;font-size:13.5px}
 .kamp{padding:9px 0;border-bottom:1px solid var(--cizgi)}
 .uyari{background:#fff4dc;border-radius:10px;padding:10px 12px;font-size:13px;color:#7a5200;margin-top:10px}
-".dbtn{display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap}.dbtn button{flex:1;min-width:90px;border:1px solid var(--cizgi);background:#fff;border-radius:8px;padding:8px 4px;font-size:12.5px}
+.cf{display:flex;gap:6px;flex-wrap:wrap}.cf button{border:1px solid var(--cizgi);background:#fff;border-radius:16px;padding:6px 10px;font-size:12.5px}.cf button.on{background:var(--mavi);color:#fff;border-color:var(--mavi)}
+.dbtn{display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap}.dbtn button{flex:1;min-width:90px;border:1px solid var(--cizgi);background:#fff;border-radius:8px;padding:8px 4px;font-size:12.5px}
 .dl .d{border-left:3px solid var(--mavi);padding:3px 8px;margin:6px 0;background:#fff;border-radius:4px}
 .form{background:#fff;border-radius:8px;padding:8px;margin-top:6px}.form input,.form textarea{width:100%;padding:8px;border:1px solid var(--cizgi);border-radius:8px;margin-bottom:6px;font-size:15px}.form button{padding:8px 14px;border:0;border-radius:8px;background:var(--mavi);color:#fff;font-weight:600}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--cizgi);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -157,10 +159,10 @@ function genelEkran(){const G=V.genel;
      return `<tr class="tik" data-k="${esc(b.kod)}" data-s="hedef"><td>${esc(b.temsilci)}</td><td>${y(h['ENW (Erikli + NPL + Int.Brand)'])}</td><td>${y(h['ENW aktif müşteri (FKNS)'])}</td><td>${y(h['İçecek'])}</td><td>${y(h['Beyoğlu Gazozu'])}</td></tr>`}).join('')}</table>
    <div class="not">Bugüne kadar olması gereken: %${Math.round(100*V.meta.gecenIs/V.meta.toplamIs)} (${V.meta.gecenIs}/${V.meta.toplamIs} iş günü). Yeşil: tempo önünde.</div></div>
   <div class="kart"><h2>Son cari dönüşleri</h2><div id="donusGenel"><div class="bos">Yükleniyor…</div></div></div>
-  <div class="kart"><h2>Cari · vadesi geçen</h2><table><tr><th>Temsilci</th><th>Vadesi geçen</th></tr>
-   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}" data-s="cari"><td>${esc(b.temsilci)}</td><td class="kotu">${tl(b.cariGecen)}</td></tr>`).join('')}
-   ${G.cariDiger?`<tr><td>Diğer (temsilcisiz)</td><td class="kotu">${tl(G.cariDiger.gecen)}</td></tr>`:''}
-   <tr class="ana"><td>Toplam</td><td class="kotu">${tl(G.bolgeler.reduce((s,b)=>s+(b.cariGecen||0),0)+(G.cariDiger?G.cariDiger.gecen:0))}</td></tr></table>
+  <div class="kart"><h2>Cari</h2><table><tr><th>Temsilci</th><th>Vadesi geçen</th><th>10 gün kalan</th><th>Açık</th></tr>
+   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}" data-s="cari"><td>${esc(b.temsilci)}</td><td class="kotu">${tl(b.cariGecen)}</td><td style="color:var(--turuncu)">${tl(b.cariYaklasan)}</td><td>${tl(b.cariAcik)}</td></tr>`).join('')}
+   ${G.cariDiger?`<tr><td>Diğer (temsilcisiz)</td><td class="kotu">${tl(G.cariDiger.gecen)}</td><td style="color:var(--turuncu)">${tl(G.cariDiger.yaklasan)}</td><td>${tl(G.cariDiger.acik)}</td></tr>`:''}
+   <tr class="ana"><td>Toplam</td>${['Gecen','Yaklasan','Acik'].map(k=>`<td>${tl(G.bolgeler.reduce((s,b)=>s+(b['cari'+k]||0),0)+(G.cariDiger?G.cariDiger[k.toLowerCase()]:0))}</td>`).join('')}</tr></table>
    <div class="not">${G.cariDiger?esc(G.cariDiger.asof)+' itibarıyla, Pusula hesabı. ':''}Temsilciye dokunun, Cari sekmesinde müşteri müşteri görünür.</div></div>
   <div class="kart"><h2>Günlük koli</h2>${gunGrafik(G.gunluk)}</div>
   <div class="kart"><h2>Ürün grupları</h2>${grupTablo(G.gruplar)}</div>`;}
@@ -179,17 +181,32 @@ function hedefKart(h,baslik,birim){if(!h)return `<div class="kart"><h2>${baslik}
 function hedefEkran(b){return (b.hedefler||[]).map(h=>hedefKart(h,h.ad,h.birim)).join('')+
   `<div class="kart"><h2>Prim tablosundaki markalar · ${esc(V.meta.ay)}</h2><table><tr><th>Marka</th><th>Koli</th></tr>${(b.primMarkalar||[]).map(m=>`<tr><td>${esc(m.ad)}</td><td>${fmt(m.koli,1)}</td></tr>`).join('')}</table>
    <div class="not">${esc(V.meta.icecekTanim||'')}</div><div class="not">Siyah çizgi: bugüne kadar olması gereken yer (Pazar hariç iş günü temposu).</div></div>`;}
+let cariF='tum', cariQ='';
+const CF=[['tum','Tümü'],['gecen','Vadesi geçen'],['yaklasan','10 gün kalan'],['icinde','Vade içinde']];
+function cariDurum(m){if(m.durum==='gecen')return `<b class="kotu">${tl(m.gecen)}</b><br><small class="kotu">${m.maxGec} gün geçti</small>`;
+  if(m.durum==='yaklasan')return `<b style="color:var(--turuncu)">${tl(m.yaklasan)}</b><br><small style="color:var(--turuncu)">vadeye ${m.minKalan} gün</small>`;
+  return `<b>${tl(m.acik)}</b><br><small class="iyi">vade içinde</small>`;}
+function fatDurum(f){return f.gec>0?`<b class="kotu">${f.gec} gün geçti</b>`:(-f.gec<=10?`<b style="color:var(--turuncu)">vadeye ${-f.gec} gün</b>`:`<span class="iyi">vadeye ${-f.gec} gün</span>`);}
 function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
-  const L=c.musteri.filter(m=>m.gecen>=1);
+  const say={tum:c.musteri.length,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus};
+  const q=cariQ.toLocaleLowerCase('tr');
+  const L=c.musteri.filter(m=>(cariF==='tum'||m.durum===cariF)&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
   return `<div class="kart"><h2>Cari · ${esc(c.asof)} itibarıyla</h2><div class="sayilar">
    <div class="sayi" style="background:#fdecea"><div class="e">Vadesi geçen</div><div class="d kotu">${tl(c.gecen)}</div><div class="k">${c.gecenMus} müşteri</div></div>
-   <div class="sayi"><div class="e">Toplam açık</div><div class="d">${tl(c.acik)}</div><div class="k">${c.musteri.length} müşteri</div></div></div>
-   <div class="not">Vade ${c.vade} gün. Tahsilatlar en eski faturadan düşülür (Pusula hesabı).</div></div>
-   <div class="kart"><h2>Vadesi geçenler (${L.length})</h2>${L.length?L.map(m=>`<div class="mus ac" style="cursor:pointer"><span>${esc(m.ad)}<br><small>en eski ${m.maxGec} gün · son tahsilat ${t8(m.sonTahsilat)}</small></span><span style="text-align:right"><b class="kotu">${tl(m.gecen)}</b><br><small>açık ${tl(m.acik)}</small></span></div>
-     <div hidden style="background:var(--zemin);border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:12.5px">${m.fat.map(f=>`<div style="display:flex;justify-content:space-between;padding:3px 0"><span>${t8(f.t)} · ${esc(f.no)}</span><span>${tl(f.v)} · <b class="kotu">${f.gec} gün</b></span></div>`).join('')}
+   <div class="sayi" style="background:#fff4dc"><div class="e">Vadeye 10 gün kalan</div><div class="d" style="color:var(--turuncu)">${tl(c.yaklasan)}</div><div class="k">${c.yaklasanMus} müşteri</div></div>
+   <div class="sayi"><div class="e">Toplam açık</div><div class="d">${tl(c.acik)}</div><div class="k">${c.musteri.length} müşteri (10 ₺ üstü)</div></div></div>
+   <div class="not">Vade ${c.vade} gün. Tahsilatlar en eski faturadan düşülür (Pusula hesabı). Günler ${esc(c.asof)} tarihine göre.</div></div>
+   <div class="kart"><div class="cf">${CF.map(([k,a])=>`<button data-f="${k}" class="${k===cariF?'on':''}">${a} (${say[k]})</button>`).join('')}</div>
+   <input id="cq" placeholder="Müşteri ara" value="${esc(cariQ)}" style="width:100%;padding:9px;border:1px solid var(--cizgi);border-radius:8px;margin:8px 0 4px;font-size:15px">
+   ${L.length?L.map(m=>`<div class="mus ac" style="cursor:pointer"><span>${esc(m.ad)}<br><small>son tahsilat ${t8(m.sonTahsilat)}</small></span><span style="text-align:right;white-space:nowrap">${cariDurum(m)}</span></div>
+     <div hidden style="background:var(--zemin);border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:12.5px">
+      <div style="display:flex;justify-content:space-between;padding:2px 0 6px;font-weight:600"><span>Açık bakiye</span><span>${tl(m.acik)}</span></div>
+      ${m.fat.map(f=>`<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-top:1px solid var(--cizgi)"><span>${t8(f.t)} · ${esc(f.no)}<br><small style="color:var(--gri)">vade ${t8(f.vade)}</small></span><span style="text-align:right">${tl(f.v)}<br>${fatDurum(f)}</span></div>`).join('')}
       <div class="dl" data-kod="${esc(m.kod)}"></div>
-      ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-d="tahsil">✅ Tahsil edildi</button><button data-d="soz">📅 Ödeme sözü</button><button data-d="not">📝 Not</button></div>`:''}</div>`).join(''):'<div class="bos">Vadesi geçen alacak yok 👏</div>'}</div>`;}
-function cariEkran(b){setTimeout(()=>donusBagla(b),0);return cariListe(b.cari)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
+      ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-d="tahsil">✅ Tahsil edildi</button><button data-d="soz">📅 Ödeme sözü</button><button data-d="not">📝 Not</button></div>`:''}</div>`).join(''):'<div class="bos">Bu süzgeçte müşteri yok.</div>'}</div>`;}
+function cariEkran(b){setTimeout(()=>{donusBagla(b);
+    document.querySelectorAll('.cf button').forEach(x=>x.onclick=()=>{cariF=x.dataset.f;ciz();});
+    const q=$('#cq');if(q){q.oninput=()=>{cariQ=q.value;const p=q.selectionStart;ciz();const n=$('#cq');n.focus();n.setSelectionRange(p,p);};}},0);return cariListe(b.cari)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
 function almayanEkran(b){const L=b.almayanlar;if(!L.length)return '<div class="kart"><div class="bos">Son 3 ayda alıp bu ay almayan müşteri yok 👏</div></div>';
   const gr={};L.forEach(m=>(gr[m.rut]=gr[m.rut]||[]).push(m));
   return `<div class="kart"><h2>Bu ay almayanlar (${L.length})</h2><div class="not" style="margin:-4px 0 10px">Son 3 ayda alıp bu ay henüz almayan müşteriler, rut gününe göre. Rut günü = en sık alım yaptığı gün.</div>
