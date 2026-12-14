@@ -201,7 +201,9 @@ function hedefEkran(b){return (b.hedefler||[]).map(h=>hedefKart(h,h.ad,h.birim))
    <div class="not">${esc(V.meta.icecekTanim||'')}</div><div class="not">Siyah çizgi: bugüne kadar olması gereken yer (Pazar hariç iş günü temposu).</div></div>
   <div class="kart"><h2>${V.meta.yil} ayları</h2><table><tr><th>Ay</th><th>E+I litre</th><th>İçecek koli</th></tr>${b.aylik.filter(a=>a.b).map(a=>`<tr><td>${a.ay}</td><td>${fmt(a.b.litre)}</td><td>${fmt(a.b.ice)}</td></tr>`).join('')}</table>
    <div class="not">Önceki ayların hedefleri girilince her ay hedefe göre yüzde de görünecek.</div></div>`;}
-let cariF='tum', cariQ='';
+let cariF='tum', cariQ='', cariS='ad';
+const CS=[['ad','Ada göre'],['vade','Vadeye göre'],['tl','Tutara göre']];
+const vadeAnahtar=m=>m.durum==='gecen'?1e6+m.maxGec:m.durum==='yaklasan'?1e5-m.minKalan:Math.max(...m.fat.map(f=>f.gec),-999);
 const CF=[['tum','Tümü'],['gecen','Vadesi geçen'],['yaklasan','10 gün kalan'],['icinde','Vade içinde']];
 function cariDurum(m){if(m.durum==='gecen')return `<b class="kotu">${tl(m.gecen)}</b><br><small class="kotu">${m.maxGec} gün geçti</small>`;
   if(m.durum==='yaklasan')return `<b style="color:var(--turuncu)">${tl(m.yaklasan)}</b><br><small style="color:var(--turuncu)">vadeye ${m.minKalan} gün</small>`;
@@ -211,12 +213,15 @@ function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari veri
   const say={tum:c.musteri.length,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus};
   const q=cariQ.toLocaleLowerCase('tr');
   const L=c.musteri.filter(m=>(cariF==='tum'||m.durum===cariF)&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
+  if(cariS==='vade')L.sort((a,b)=>vadeAnahtar(b)-vadeAnahtar(a));
+  else if(cariS==='tl')L.sort((a,b)=>(b.gecen-a.gecen)||(b.acik-a.acik));
   return `<div class="kart"><h2>Cari · ${esc(c.asof)} itibarıyla</h2><div class="sayilar">
    <div class="sayi" style="background:#fdecea"><div class="e">Vadesi geçen</div><div class="d kotu">${tl(c.gecen)}</div><div class="k">${c.gecenMus} müşteri</div></div>
    <div class="sayi" style="background:#fff4dc"><div class="e">Vadeye 10 gün kalan</div><div class="d" style="color:var(--turuncu)">${tl(c.yaklasan)}</div><div class="k">${c.yaklasanMus} müşteri</div></div>
    <div class="sayi"><div class="e">Toplam açık</div><div class="d">${tl(c.acik)}</div><div class="k">${c.musteri.length} müşteri (10 ₺ üstü)</div></div></div>
    <div class="not">Vade ${c.vade} gün. Tahsilatlar en eski faturadan düşülür (Pusula hesabı). Günler ${esc(c.asof)} tarihine göre.</div></div>
    <div class="kart"><div class="cf">${CF.map(([k,a])=>`<button data-f="${k}" class="${k===cariF?'on':''}">${a} (${say[k]})</button>`).join('')}</div>
+   <div class="cf" style="margin-top:8px"><span style="font-size:12.5px;color:var(--gri);align-self:center">Sırala:</span>${CS.map(([k,a])=>`<button data-s="${k}" class="${k===cariS?'on':''}">${a}</button>`).join('')}</div>
    <input id="cq" placeholder="Müşteri ara" value="${esc(cariQ)}" style="width:100%;padding:9px;border:1px solid var(--cizgi);border-radius:8px;margin:8px 0 4px;font-size:15px">
    ${L.length?L.map(m=>`<div class="mus ac" style="cursor:pointer"><span>${esc(m.ad)}<br><small>son tahsilat ${t8(m.sonTahsilat)}</small></span><span style="text-align:right;white-space:nowrap">${cariDurum(m)}</span></div>
      <div hidden style="background:var(--zemin);border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:12.5px">
@@ -225,7 +230,7 @@ function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari veri
       <div class="dl" data-kod="${esc(m.kod)}"></div>
       ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-d="tahsil">✅ Tahsil edildi</button><button data-d="soz">📅 Ödeme sözü</button><button data-d="not">📝 Not</button></div>`:''}</div>`).join(''):'<div class="bos">Bu süzgeçte müşteri yok.</div>'}</div>`;}
 function cariEkran(b){setTimeout(()=>{donusBagla(b);
-    document.querySelectorAll('.cf button').forEach(x=>x.onclick=()=>{cariF=x.dataset.f;ciz();});
+    document.querySelectorAll('.cf button').forEach(x=>x.onclick=()=>{if(x.dataset.f)cariF=x.dataset.f;if(x.dataset.s)cariS=x.dataset.s;ciz();});
     const q=$('#cq');if(q){q.oninput=()=>{cariQ=q.value;const p=q.selectionStart;ciz();const n=$('#cq');n.focus();n.setSelectionRange(p,p);};}},0);return cariListe(b.cari)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
 function almayanEkran(b){const L=b.almayanlar;if(!L.length)return '<div class="kart"><div class="bos">Son 3 ayda alıp bu ay almayan müşteri yok 👏</div></div>';
   const gr={};L.forEach(m=>(gr[m.rut]=gr[m.rut]||[]).push(m));
