@@ -156,7 +156,7 @@ function genelEkran(){const G=V.genel;
    <div class="not">Satıra dokunun, bölgenin karnesi açılır.</div></div>
   <div class="kart"><h2>Hedef gerçekleşme</h2><table><tr><th>Temsilci</th><th>ENW litre</th><th>FKNS</th><th>İçecek</th><th>Beyoğlu</th></tr>
    ${G.bolgeler.map(b=>{const t=100*V.meta.gecenIs/V.meta.toplamIs,h=b.hedefYuzde||{},y=v=>v==null?'–':`<span class="${v>=t?'iyi':'kotu'}">%${v}</span>`;
-     return `<tr class="tik" data-k="${esc(b.kod)}" data-s="hedef"><td>${esc(b.temsilci)}</td><td>${y(h['ENW (Erikli + NPL + Int.Brand)'])}</td><td>${y(h['ENW aktif müşteri (FKNS)'])}</td><td>${y(h['İçecek'])}</td><td>${y(h['Beyoğlu Gazozu'])}</td></tr>`}).join('')}</table>
+     return `<tr class="tik" data-k="${esc(b.kod)}" data-s="hedef"><td>${esc(b.temsilci)}</td><td>${y(h['Erikli + Int.Brand (ENW)'])}</td><td>${y(h['Erikli + Int.Brand aktif müşteri (FKNS)'])}</td><td>${y(h['İçecek'])}</td><td>${y(h['Beyoğlu Gazozu'])}</td></tr>`}).join('')}</table>
    <div class="not">Bugüne kadar olması gereken: %${Math.round(100*V.meta.gecenIs/V.meta.toplamIs)} (${V.meta.gecenIs}/${V.meta.toplamIs} iş günü). Yeşil: tempo önünde.</div></div>
   <div class="kart"><h2>Son cari dönüşleri</h2><div id="donusGenel"><div class="bos">Yükleniyor…</div></div></div>
   <div class="kart"><h2>Cari</h2><table><tr><th>Temsilci</th><th>Vadesi geçen</th><th>10 gün kalan</th><th>Açık</th></tr>
