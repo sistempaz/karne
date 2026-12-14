@@ -190,7 +190,7 @@ function hedefKart(h,baslik,birim){if(!h)return `<div class="kart"><h2>${baslik}
    <div class="sayilar"><div class="sayi"><div class="e">Hedef</div><div class="d">${fmt(h.hedef)}</div><div class="k">${birim}</div></div>
    <div class="sayi"><div class="e">Yapılan</div><div class="d">${fmt(h.yapilan)}</div><div class="k">%${h.yuzde}</div></div>
    <div class="sayi"><div class="e">Bugüne kadar olmalıydı</div><div class="d">${fmt(h.olmali)}</div><div class="k">${h.gecenIs} / ${h.toplamIs} iş günü</div></div>
-   <div class="sayi"><div class="e">Kalan günlerde günde</div><div class="d">${fmt(h.gunlukGerek)}</div><div class="k">${birim} · ${h.kalanGun} iş günü kaldı</div></div></div>
+   <div class="sayi"><div class="e">Kalan günlerde günde</div><div class="d">${fmt(h.gunlukGerek)}</div><div class="k">Kalan ${fmt(Math.max(h.hedef-h.yapilan,0))} ${birim} ÷ ${h.kalanGun} iş günü</div></div></div>
    <div class="cubuk"><i style="width:${Math.min(h.yuzde,100)}%"></i><b style="left:${tempo}%"></b></div>
    <p style="margin:8px 0 0;font-weight:600" class="${ok?'iyi':'kotu'}">${ok?`Tempo önünde: +${fmt(h.fark)} ${birim}`:`Tempo gerisinde: ${fmt(-h.fark)} ${birim}`}</p>
    ${h.kademe?`<div class="uyari" style="background:var(--mavi2);color:var(--yazi)">Şu anki satışın <b>${fmt(h.yapilan)} koli</b> → bu satışla <b>${esc(h.kademe.simdi)}</b> kademesinden prim alırsın${h.kademe.sonraki?` · bir üst kademeye (<b>${esc(h.kademe.sonraki)}</b>) <b>${fmt(h.kademe.kalan)} koli</b> kaldı`:' · en üst kademedesin ✓'}<br><small style="color:var(--gri)">${h.kademe.liste.map(esc).join(' · ')}</small></div>`:''}</div>`;}
