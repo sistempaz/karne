@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5cab">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Karne">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="icon" href="ikon-192.png">
+<title>Karne · Sistem Pazarlama</title>
+<style>
+:root{--mavi:#0b5cab;--mavi2:#e8f0fa;--yazi:#1c2733;--gri:#6b7785;--cizgi:#e3e7ec;--zemin:#f4f6f9;--yesil:#1e8e4e;--kirmizi:#c8372d;--turuncu:#c77700}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--zemin);color:var(--yazi);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit}
+#giris{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.kutu{background:#fff;border-radius:16px;padding:28px 22px;width:100%;max-width:360px;box-shadow:0 2px 12px rgba(0,0,0,.06);text-align:center}
+.kutu img{width:64px;height:64px;border-radius:14px}
+.kutu h1{font-size:20px;margin:12px 0 2px}
+.kutu p{color:var(--gri);margin:0 0 18px;font-size:13px}
+.kutu input{width:100%;padding:13px;border:1px solid var(--cizgi);border-radius:10px;font-size:16px;text-align:center}
+.kutu button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:var(--mavi);color:#fff;font-weight:600;font-size:16px}
+.hata{color:var(--kirmizi);font-size:13px;min-height:18px;margin-top:10px}
+header{position:sticky;top:0;z-index:5;background:var(--mavi);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header .ust{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+header .ad{font-weight:700;font-size:17px}
+header .bolge{font-size:12.5px;opacity:.85}
+header .tarih{font-size:11.5px;opacity:.85;text-align:right;white-space:nowrap}
+header .cikis{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:8px;padding:4px 9px;font-size:12px;margin-top:4px}
+header select{margin-top:8px;width:100%;padding:8px;border-radius:8px;border:0;background:#fff;color:var(--yazi);font-weight:600}
+.cevrimdisi{background:#fff4dc;color:#7a5200;font-size:12.5px;padding:6px 16px;text-align:center}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:860px;margin:0 auto}
+.kart{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.kart h2{font-size:14.5px;margin:0 0 10px;color:var(--mavi)}
+.kart .not{color:var(--gri);font-size:12.5px;margin-top:8px}
+.sayilar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sayi{background:var(--mavi2);border-radius:12px;padding:10px 12px}
+.sayi .e{font-size:12px;color:var(--gri)}
+.sayi .d{font-size:22px;font-weight:700;margin-top:2px}
+.sayi .k{font-size:11.5px;color:var(--gri);margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:11.5px;color:var(--gri);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--cizgi)}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 4px;border-bottom:1px solid var(--cizgi);text-align:right;white-space:nowrap}
+td:first-child{white-space:normal}
+tr.alt td:first-child{padding-left:16px;color:var(--gri)}
+tr.ana td{font-weight:600}
+tr.tik{cursor:pointer}
+tr.tik:active{background:var(--mavi2)}
+.cubuk{height:10px;background:var(--cizgi);border-radius:6px;overflow:hidden;margin:8px 0 4px;position:relative}
+.cubuk i{display:block;height:100%;background:var(--yesil)}
+.cubuk b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--yazi)}
+.iyi{color:var(--yesil)} .kotu{color:var(--kirmizi)}
+.gunbas{font-weight:700;color:var(--mavi);margin:14px 0 4px;font-size:13.5px;display:flex;justify-content:space-between}
+.gunbas:first-child{margin-top:0}
+.mus{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--cizgi);font-size:13.5px}
+.mus small{color:var(--gri);white-space:nowrap}
+.bos{color:var(--gri);text-align:center;padding:18px 6px;font-size:13.5px}
+.kamp{padding:9px 0;border-bottom:1px solid var(--cizgi)}
+.uyari{background:#fff4dc;border-radius:10px;padding:10px 12px;font-size:13px;color:#7a5200;margin-top:10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--cizgi);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;padding:9px 2px 8px;font-size:11px;color:var(--gri);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:19px;line-height:1}
+nav button.aktif{color:var(--mavi);font-weight:700}
+svg text{font-size:9px;fill:var(--gri)}
+@media(min-width:700px){.sayilar{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div id="giris">
+  <div class="kutu">
+    <img src="ikon-192.png" alt="">
+    <h1>Satış Karnesi</h1>
+    <p>Sistem Pazarlama</p>
+    <form id="f"><input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" autofocus><button>Giriş</button></form>
+    <div class="hata" id="hata"></div>
+  </div>
+</div>
+<div id="uyg" hidden>
+  <header><div class="ust"><div><div class="ad" id="hAd"></div><div class="bolge" id="hBolge"></div></div>
+  <div><div class="tarih" id="hTarih"></div><div style="text-align:right"><button class="cikis" id="cikis">Çıkış</button></div></div></div>
+  <select id="secim" hidden></select></header>
+  <div class="cevrimdisi" id="cd" hidden>İnternet yok · son indirilen veri gösteriliyor</div>
+  <main id="icerik"></main>
+  <nav id="nav"></nav>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const fmt=(n,d=0)=>n==null?'–':Number(n).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function norm(s){s=s.replace(/İ/g,'i').replace(/I/g,'ı').toLowerCase();
+  const m={'ı':'i','ş':'s','ğ':'g','ü':'u','ö':'o','ç':'c'};return s.replace(/[ışğüöç]/g,c=>m[c]).replace(/[^a-z0-9]/g,'');}
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function dosyaAdi(pw){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('karne|'+norm(pw)));
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,24)+'.json';}
+async function coz(p,pw){const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(pw)),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(p.s),iterations:150000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+  const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(p.i)},k,b64(p.c));return JSON.parse(new TextDecoder().decode(d));}
+async function yukle(pw){const ad=await dosyaAdi(pw);let r;
+  try{r=await fetch('d/'+ad,{cache:'no-store'});}catch(e){r=null;}
+  if(!r||!r.ok){const c=await caches.open('karne-veri');r=await c.match('d/'+ad);if(!r)throw new Error(navigator.onLine?'Şifre hatalı':'İnternet yok, bu cihazda kayıtlı veri bulunamadı');$('#cd').hidden=false;}
+  else{const c=await caches.open('karne-veri');await c.put('d/'+ad,r.clone());}
+  return coz(await r.json(),pw);}
+
+let V=null, sekme='ozet', secili=null;
+$('#f').onsubmit=async e=>{e.preventDefault();const pw=$('#sifre').value.trim();if(!pw)return;$('#hata').textContent='Açılıyor…';
+  try{V=await yukle(pw);try{localStorage.setItem('karne_pw',pw)}catch(_){}baslat();}catch(err){$('#hata').textContent=err.message||'Şifre hatalı';}};
+$('#cikis').onclick=()=>{try{localStorage.removeItem('karne_pw')}catch(_){}location.reload();};
+(async()=>{let pw=null;try{pw=localStorage.getItem('karne_pw')}catch(_){}if(pw){try{V=await yukle(pw);baslat();}catch(_){}}})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+
+const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayanlar'],['kayip','🔄','Kayıp/Yeni'],['kamp','🏷️','Kampanya']];
+function baslat(){$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML='Veri: '+esc(V.meta.veriTarihi)+'<br>'+esc(V.meta.ay);
+  if(V.tur==='yonetici'){const s=$('#secim');s.hidden=false;
+    s.innerHTML='<option value="">Genel toplam</option>'+Object.values(V.bolgeler).map(b=>`<option value="${esc(b.kod)}">${esc(b.temsilci)} · ${esc(b.bolge)}</option>`).join('');
+    s.onchange=()=>{secili=s.value||null;sekme='ozet';ciz();};}
+  ciz();}
+function aktifBolge(){return V.tur==='bolge'?V.bolge:(secili?V.bolgeler[secili]:null);}
+function ciz(){const b=aktifBolge();
+  if(V.tur==='yonetici'&&!b){$('#hAd').textContent=V.ad;$('#hBolge').textContent='Tüm bölgeler';$('#nav').innerHTML='';$('#icerik').innerHTML=genelEkran();
+    document.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme='ozet';ciz();scrollTo(0,0);});return;}
+  $('#hAd').textContent=b.temsilci;$('#hBolge').textContent=b.bolge;
+  $('#nav').innerHTML=SEKMELER.map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}</button>`).join('');
+  document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{sekme=x.dataset.k;ciz();scrollTo(0,0);});
+  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,kamp:kampEkran}[sekme](b);}
+
+function kartlar(o){return `<div class="sayilar">
+  <div class="sayi"><div class="e">Toplam koli</div><div class="d">${fmt(o.koli)}</div></div>
+  <div class="sayi"><div class="e">Sipariş alınan nokta</div><div class="d">${fmt(o.nokta)}</div></div>
+  <div class="sayi"><div class="e">Erikli + Int.Brand litre</div><div class="d">${fmt(o.erikliLitre)}</div><div class="k">${fmt(o.erikliKoli)} koli</div></div>
+  <div class="sayi"><div class="e">Erikli + Int.Brand nokta</div><div class="d">${fmt(o.erikliNokta)}</div></div></div>`;}
+function grupTablo(g){return `<table><tr><th>Ürün grubu</th><th>Koli</th><th>Nokta</th></tr>${g.map(r=>`<tr class="${r.alt?'alt':'ana'}"><td>${esc(r.ad)}${r.litre?`<br><small style="color:var(--gri);font-weight:400">${fmt(r.litre)} litre</small>`:''}</td><td>${fmt(r.koli,1)}</td><td>${fmt(r.nokta)}</td></tr>`).join('')}</table>`;}
+function gunGrafik(g){if(!g.length)return '<div class="bos">Veri yok</div>';const W=340,H=120,max=Math.max(...g.map(x=>x.koli),1),bw=W/g.length;
+  return `<svg viewBox="0 0 ${W} ${H+14}" width="100%">${g.map((x,i)=>{const h=x.koli/max*H;return `<rect x="${i*bw+2}" y="${H-h}" width="${bw-4}" height="${h}" rx="2" fill="${x.pazar?'#c9d3df':'#0b5cab'}"><title>${x.gun} Aralık: ${fmt(x.koli)} koli</title></rect><text x="${i*bw+bw/2}" y="${H+11}" text-anchor="middle">${x.gun}</text>`}).join('')}</svg>`;}
+const gyNot='<div class="uyari">Geçen yıl kıyası ve aylık grafikler: önceki aylar eklenince gelecek.</div>';
+
+function genelEkran(){const G=V.genel;
+  return `<div class="kart"><h2>Genel toplam · ${esc(V.meta.ay)}</h2>${kartlar(G.ozet)}
+   <div class="sayilar" style="margin-top:10px"><div class="sayi"><div class="e">Yan ürün koli</div><div class="d">${fmt(G.ozet.yanKoli)}</div></div></div>${gyNot}</div>
+  <div class="kart"><h2>Bölge bölge</h2><table><tr><th>Temsilci</th><th>Koli</th><th>Nokta</th><th>E+I litre</th><th>Yan / hedef</th></tr>
+   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}"><td><b>${esc(b.temsilci)}</b><br><small style="color:var(--gri)">${esc(b.bolge)}</small></td><td>${fmt(b.koli)}</td><td>${fmt(b.nokta)}</td><td>${fmt(b.erikliLitre)}</td><td>${fmt(b.yanKoli)}${b.hedefYuzde!=null?`<br><small class="${b.hedefYuzde>=100*V.meta.gecenIs/V.meta.toplamIs?'iyi':'kotu'}">%${b.hedefYuzde}</small>`:''}</td></tr>`).join('')}</table>
+   <div class="not">Satıra dokunun, bölgenin karnesi açılır.</div></div>
+  <div class="kart"><h2>Günlük koli</h2>${gunGrafik(G.gunluk)}</div>
+  <div class="kart"><h2>Ürün grupları</h2>${grupTablo(G.gruplar)}</div>`;}
+function ozetEkran(b){return `<div class="kart"><h2>${esc(V.meta.ay)} özeti</h2>${kartlar(b.ozet)}${gyNot}</div>
+  <div class="kart"><h2>Günlük koli</h2>${gunGrafik(b.gunluk)}<div class="not">Gri çubuk: Pazar</div></div>
+  <div class="kart"><h2>Ürün grupları</h2>${grupTablo(b.gruplar)}</div>`;}
+function hedefEkran(b){const h=b.hedef;if(!h)return '<div class="kart"><div class="bos">Bu bölge için yan ürün hedefi tanımlı değil.</div></div>';
+  const tempo=100*h.gecenIs/h.toplamIs, ok=h.fark>=0;
+  return `<div class="kart"><h2>Yan ürün hedefi · ${esc(V.meta.ay)}</h2>
+   <div class="sayilar"><div class="sayi"><div class="e">Hedef</div><div class="d">${fmt(h.hedef)}</div><div class="k">koli</div></div>
+   <div class="sayi"><div class="e">Yapılan</div><div class="d">${fmt(h.yapilan)}</div><div class="k">%${h.yuzde}</div></div>
+   <div class="sayi"><div class="e">Bugüne kadar olmalıydı</div><div class="d">${fmt(h.olmali)}</div><div class="k">${h.gecenIs} / ${h.toplamIs} iş günü</div></div>
+   <div class="sayi"><div class="e">Kalan günlerde günde</div><div class="d">${fmt(h.gunlukGerek)}</div><div class="k">${h.kalanGun} iş günü kaldı</div></div></div>
+   <div class="cubuk"><i style="width:${Math.min(h.yuzde,100)}%"></i><b style="left:${tempo}%"></b></div>
+   <div class="not">Siyah çizgi: bugüne kadar olması gereken yer (Pazar hariç iş günü temposu).</div>
+   <p style="margin:10px 0 0;font-weight:600" class="${ok?'iyi':'kotu'}">${ok?`Tempo önünde: +${fmt(h.fark)} koli`:`Tempo gerisinde: ${fmt(-h.fark)} koli`}</p></div>
+   <div class="kart"><h2>2026 ayları</h2><div class="bos">Önceki aylar eklenince her ay hedefe göre burada görünecek.</div></div>`;}
+function almayanEkran(b){const L=b.almayanlar;if(!L.length)return '<div class="kart"><div class="bos">Son 3 ayda alıp bu ay almayan müşteri yok 👏</div></div>';
+  const gr={};L.forEach(m=>(gr[m.rut]=gr[m.rut]||[]).push(m));
+  return `<div class="kart"><h2>Bu ay almayanlar (${L.length})</h2><div class="not" style="margin:-4px 0 10px">Son 3 ayda alıp bu ay henüz almayan müşteriler, rut gününe göre. Rut günü = en sık alım yaptığı gün.</div>
+   ${Object.entries(gr).map(([g,ms])=>`<div class="gunbas"><span>${esc(g)}</span><span>${ms.length}</span></div>${ms.map(m=>`<div class="mus"><span>${esc(m.ad)}</span><small>son ${esc(m.son)} · ort. ${fmt(m.ayKoli)} koli/ay</small></div>`).join('')}`).join('')}</div>`;}
+function kayipEkran(b){return `<div class="kart"><h2>Kayıp müşteriler</h2><div class="bos">Geçen yıl alıp bu yıl hiç almayanlar — 2025 verisi eklenince gelecek.</div></div>
+  <div class="kart"><h2>Yeni müşteriler</h2><div class="bos">Bu yıl ilk kez alanlar — 2025 verisi eklenince gelecek.</div></div>`;}
+function kampEkran(){const K=V.meta.kampanyalar||[];
+  return `<div class="kart"><h2>Aktif kampanyalar</h2>${K.length?K.map(k=>`<div class="kamp">${esc(k)}</div>`).join(''):'<div class="bos">Kampanya listesi henüz girilmedi.</div>'}
+   <div class="uyari">${esc(V.meta.kampanyaNotu)}</div></div>`;}
+</script>
+</body>
+</html>
