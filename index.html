@@ -64,6 +64,7 @@ tr.tik:active{background:var(--mavi2)}
 .bos{color:var(--gri);text-align:center;padding:18px 6px;font-size:13.5px}
 .kamp{padding:9px 0;border-bottom:1px solid var(--cizgi)}
 .uyari{background:#fff4dc;border-radius:10px;padding:10px 12px;font-size:13px;color:#7a5200;margin-top:10px}
+.batak{display:inline-block;background:#7a0c0c;color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700;margin-top:2px}
 .cf{display:flex;gap:6px;flex-wrap:wrap}.cf button{border:1px solid var(--cizgi);background:#fff;border-radius:16px;padding:6px 10px;font-size:12.5px}.cf button.on{background:var(--mavi);color:#fff;border-color:var(--mavi)}
 .dbtn{display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap}.dbtn button{flex:1;min-width:90px;border:1px solid var(--cizgi);background:#fff;border-radius:8px;padding:8px 4px;font-size:12.5px}
 .dl .d{border-left:3px solid var(--mavi);padding:3px 8px;margin:6px 0;background:#fff;border-radius:4px}
@@ -171,10 +172,10 @@ function genelEkran(){const G=V.genel;
      return `<tr class="tik" data-k="${esc(b.kod)}" data-s="hedef"><td>${esc(b.temsilci)}</td><td>${y(h['Erikli + Int.Brand (ENW)'])}</td><td>${y(h['Erikli + Int.Brand aktif müşteri (FKNS)'])}</td><td>${y(h['İçecek'])}</td><td>${y(h['Beyoğlu Gazozu'])}</td></tr>`}).join('')}</table>
    <div class="not">Bugüne kadar olması gereken: %${Math.round(100*V.meta.gecenIs/V.meta.toplamIs)} (${V.meta.gecenIs}/${V.meta.toplamIs} iş günü). Yeşil: tempo önünde.</div></div>
   <div class="kart"><h2>Son cari dönüşleri</h2><div id="donusGenel"><div class="bos">Yükleniyor…</div></div></div>
-  <div class="kart"><h2>Cari</h2><table><tr><th>Temsilci</th><th>Vadesi geçen</th><th>10 gün kalan</th><th>Açık</th></tr>
-   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}" data-s="cari"><td>${esc(b.temsilci)}</td><td class="kotu">${tl(b.cariGecen)}</td><td style="color:var(--turuncu)">${tl(b.cariYaklasan)}</td><td>${tl(b.cariAcik)}</td></tr>`).join('')}
-   ${G.cariDiger?`<tr><td>Diğer (temsilcisiz)</td><td class="kotu">${tl(G.cariDiger.gecen)}</td><td style="color:var(--turuncu)">${tl(G.cariDiger.yaklasan)}</td><td>${tl(G.cariDiger.acik)}</td></tr>`:''}
-   <tr class="ana"><td>Toplam</td>${['Gecen','Yaklasan','Acik'].map(k=>`<td>${tl(G.bolgeler.reduce((s,b)=>s+(b['cari'+k]||0),0)+(G.cariDiger?G.cariDiger[k.toLowerCase()]:0))}</td>`).join('')}</tr></table>
+  <div class="kart"><h2>Cari</h2><table><tr><th>Temsilci</th><th>60+ gün</th><th>Vadesi geçen</th><th>10 gün kalan</th><th>Açık</th></tr>
+   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}" data-s="cari"><td>${esc(b.temsilci)}</td><td style="color:#7a0c0c;font-weight:700">${tl(b.cariBatak)}</td><td class="kotu">${tl(b.cariGecen)}</td><td style="color:var(--turuncu)">${tl(b.cariYaklasan)}</td><td>${tl(b.cariAcik)}</td></tr>`).join('')}
+   ${G.cariDiger?`<tr><td>Diğer (temsilcisiz)</td><td style="color:#7a0c0c;font-weight:700">${tl(G.cariDiger.batak)}</td><td class="kotu">${tl(G.cariDiger.gecen)}</td><td style="color:var(--turuncu)">${tl(G.cariDiger.yaklasan)}</td><td>${tl(G.cariDiger.acik)}</td></tr>`:''}
+   <tr class="ana"><td>Toplam</td>${['Batak','Gecen','Yaklasan','Acik'].map(k=>`<td>${tl(G.bolgeler.reduce((s,b)=>s+(b['cari'+k]||0),0)+(G.cariDiger?G.cariDiger[k.toLowerCase()]:0))}</td>`).join('')}</tr></table>
    <div class="not">${G.cariDiger?esc(G.cariDiger.asof)+' itibarıyla, Pusula hesabı. ':''}Temsilciye dokunun, Cari sekmesinde müşteri müşteri görünür.</div></div>
   <div class="kart"><h2>Günlük koli</h2>${gunGrafik(G.gunluk)}</div>
   <div class="kart"><h2>Ürün grupları · ${esc(V.meta.ay)}</h2>${grupTablo(G.gruplar)}</div>
@@ -204,20 +205,21 @@ function hedefEkran(b){return (b.hedefler||[]).map(h=>hedefKart(h,h.ad,h.birim))
 let cariF='tum', cariQ='', cariS='ad';
 const CS=[['ad','Ada göre'],['vade','Vadeye göre'],['tl','Tutara göre']];
 const vadeAnahtar=m=>m.durum==='gecen'?1e6+m.maxGec:m.durum==='yaklasan'?1e5-m.minKalan:Math.max(...m.fat.map(f=>f.gec),-999);
-const CF=[['tum','Tümü'],['gecen','Vadesi geçen'],['yaklasan','10 gün kalan'],['icinde','Vade içinde']];
-function cariDurum(m){if(m.durum==='gecen')return `<b class="kotu">${tl(m.gecen)}</b><br><small class="kotu">${m.maxGec} gün geçti</small>`;
+const CF=[['tum','Tümü'],['batak','Geciken 60+ gün'],['gecen','Vadesi geçen'],['yaklasan','10 gün kalan'],['icinde','Vade içinde']];
+function cariDurum(m){if(m.durum==='gecen')return `<b class="kotu">${tl(m.gecen)}</b><br><small class="kotu">${m.maxGec} gün geçti</small>${m.batak>=1?`<br><span class="batak">60+ gün ${tl(m.batak)}</span>`:''}`;
   if(m.durum==='yaklasan')return `<b style="color:var(--turuncu)">${tl(m.yaklasan)}</b><br><small style="color:var(--turuncu)">vadeye ${m.minKalan} gün</small>`;
   return `<b>${tl(m.acik)}</b><br><small class="iyi">vade içinde</small>`;}
-function fatDurum(f){return f.gec>0?`<b class="kotu">${f.gec} gün geçti</b>`:(-f.gec<=10?`<b style="color:var(--turuncu)">vadeye ${-f.gec} gün</b>`:`<span class="iyi">vadeye ${-f.gec} gün</span>`);}
+function fatDurum(f){return f.gec>60?`<b class="kotu">${f.gec} gün geçti</b> <span class="batak">60+ gün</span>`:f.gec>0?`<b class="kotu">${f.gec} gün geçti</b>`:(-f.gec<=10?`<b style="color:var(--turuncu)">vadeye ${-f.gec} gün</b>`:`<span class="iyi">vadeye ${-f.gec} gün</span>`);}
 function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
-  const say={tum:c.musteri.length,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus};
+  const say={tum:c.musteri.length,batak:c.batakMus,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus};
   const q=cariQ.toLocaleLowerCase('tr');
-  const L=c.musteri.filter(m=>(cariF==='tum'||m.durum===cariF)&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
+  const L=c.musteri.filter(m=>(cariF==='tum'||(cariF==='batak'?m.batak>=1:m.durum===cariF))&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
   if(cariS==='vade')L.sort((a,b)=>vadeAnahtar(b)-vadeAnahtar(a));
   else if(cariS==='tl')L.sort((a,b)=>(b.gecen-a.gecen)||(b.acik-a.acik));
   return `<div class="kart"><h2>Cari · ${esc(c.asof)} itibarıyla</h2><div class="sayilar">
    <div class="sayi" style="background:#fdecea"><div class="e">Vadesi geçen</div><div class="d kotu">${tl(c.gecen)}</div><div class="k">${c.gecenMus} müşteri</div></div>
    <div class="sayi" style="background:#fff4dc"><div class="e">Vadeye 10 gün kalan</div><div class="d" style="color:var(--turuncu)">${tl(c.yaklasan)}</div><div class="k">${c.yaklasanMus} müşteri</div></div>
+   <div class="sayi" style="background:#7a0c0c;color:#fff"><div class="e" style="color:#fbd5d2">60 gün üstü geciken</div><div class="d">${tl(c.batak)}</div><div class="k" style="color:#fbd5d2">${c.batakMus} müşteri</div></div>
    <div class="sayi"><div class="e">Toplam açık</div><div class="d">${tl(c.acik)}</div><div class="k">${c.musteri.length} müşteri (10 ₺ üstü)</div></div></div>
    <div class="not">Vade ${c.vade} gün. Tahsilatlar en eski faturadan düşülür (Pusula hesabı). Günler ${esc(c.asof)} tarihine göre.</div></div>
    <div class="kart"><div class="cf">${CF.map(([k,a])=>`<button data-f="${k}" class="${k===cariF?'on':''}">${a} (${say[k]})</button>`).join('')}</div>
