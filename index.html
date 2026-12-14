@@ -64,7 +64,7 @@ tr.tik:active{background:var(--mavi2)}
 .kamp{padding:9px 0;border-bottom:1px solid var(--cizgi)}
 .uyari{background:#fff4dc;border-radius:10px;padding:10px 12px;font-size:13px;color:#7a5200;margin-top:10px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--cizgi);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;background:none;border:0;padding:9px 2px 8px;font-size:11px;color:var(--gri);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button{flex:1;background:none;border:0;padding:9px 1px 8px;font-size:10.5px;color:var(--gri);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:19px;line-height:1}
 nav button.aktif{color:var(--mavi);font-weight:700}
 svg text{font-size:9px;fill:var(--gri)}
@@ -115,7 +115,9 @@ $('#cikis').onclick=()=>{try{localStorage.removeItem('karne_pw')}catch(_){}locat
 (async()=>{let pw=null;try{pw=localStorage.getItem('karne_pw')}catch(_){}if(pw){try{V=await yukle(pw);baslat();}catch(_){}}})();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 
-const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayanlar'],['kayip','🔄','Kayıp/Yeni'],['kamp','🏷️','Kampanya']];
+const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayan'],['kayip','🔄','Kayıp/Yeni'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
+const tl=n=>fmt(n)+' ₺';
+const t8=t=>t?String(t).slice(6,8)+'.'+String(t).slice(4,6)+'.'+String(t).slice(0,4):'–';
 function baslat(){$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML='Veri: '+esc(V.meta.veriTarihi)+'<br>'+esc(V.meta.ay);
   if(V.tur==='yonetici'){const s=$('#secim');s.hidden=false;
     s.innerHTML='<option value="">Genel toplam</option>'+Object.values(V.bolgeler).map(b=>`<option value="${esc(b.kod)}">${esc(b.temsilci)} · ${esc(b.bolge)}</option>`).join('');
@@ -124,11 +126,12 @@ function baslat(){$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').in
 function aktifBolge(){return V.tur==='bolge'?V.bolge:(secili?V.bolgeler[secili]:null);}
 function ciz(){const b=aktifBolge();
   if(V.tur==='yonetici'&&!b){$('#hAd').textContent=V.ad;$('#hBolge').textContent='Tüm bölgeler';$('#nav').innerHTML='';$('#icerik').innerHTML=genelEkran();
-    document.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme='ozet';ciz();scrollTo(0,0);});return;}
+    document.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme=tr.dataset.s||'ozet';ciz();scrollTo(0,0);});return;}
   $('#hAd').textContent=b.temsilci;$('#hBolge').textContent=b.bolge;
   $('#nav').innerHTML=SEKMELER.map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}</button>`).join('');
   document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{sekme=x.dataset.k;ciz();scrollTo(0,0);});
-  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,kamp:kampEkran}[sekme](b);}
+  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,cari:cariEkran,kamp:kampEkran}[sekme](b);
+  document.querySelectorAll('.mus.ac').forEach(m=>m.onclick=()=>{const d=m.nextElementSibling;d.hidden=!d.hidden;});}
 
 function kartlar(o){return `<div class="sayilar">
   <div class="sayi"><div class="e">Toplam koli</div><div class="d">${fmt(o.koli)}</div></div>
@@ -146,22 +149,40 @@ function genelEkran(){const G=V.genel;
   <div class="kart"><h2>Bölge bölge</h2><table><tr><th>Temsilci</th><th>Koli</th><th>Nokta</th><th>E+I litre</th><th>Yan / hedef</th></tr>
    ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}"><td><b>${esc(b.temsilci)}</b><br><small style="color:var(--gri)">${esc(b.bolge)}</small></td><td>${fmt(b.koli)}</td><td>${fmt(b.nokta)}</td><td>${fmt(b.erikliLitre)}</td><td>${fmt(b.yanKoli)}${b.hedefYuzde!=null?`<br><small class="${b.hedefYuzde>=100*V.meta.gecenIs/V.meta.toplamIs?'iyi':'kotu'}">%${b.hedefYuzde}</small>`:''}</td></tr>`).join('')}</table>
    <div class="not">Satıra dokunun, bölgenin karnesi açılır.</div></div>
+  <div class="kart"><h2>Hedef gerçekleşme</h2><table><tr><th>Temsilci</th><th>ENW litre</th><th>Yan ürün</th></tr>
+   ${G.bolgeler.map(b=>{const t=100*V.meta.gecenIs/V.meta.toplamIs,y=v=>v==null?'–':`<span class="${v>=t?'iyi':'kotu'}">%${v}</span>`;return `<tr class="tik" data-k="${esc(b.kod)}"><td>${esc(b.temsilci)}</td><td>${y(b.enwYuzde)}</td><td>${y(b.hedefYuzde)}</td></tr>`}).join('')}</table>
+   <div class="not">Bugüne kadar olması gereken: %${Math.round(100*V.meta.gecenIs/V.meta.toplamIs)} (${V.meta.gecenIs}/${V.meta.toplamIs} iş günü). Yeşil: tempo önünde.</div></div>
+  <div class="kart"><h2>Cari · vadesi geçen</h2><table><tr><th>Temsilci</th><th>Vadesi geçen</th></tr>
+   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}" data-s="cari"><td>${esc(b.temsilci)}</td><td class="kotu">${tl(b.cariGecen)}</td></tr>`).join('')}
+   ${G.cariDiger?`<tr><td>Diğer (temsilcisiz)</td><td class="kotu">${tl(G.cariDiger.gecen)}</td></tr>`:''}
+   <tr class="ana"><td>Toplam</td><td class="kotu">${tl(G.bolgeler.reduce((s,b)=>s+(b.cariGecen||0),0)+(G.cariDiger?G.cariDiger.gecen:0))}</td></tr></table>
+   <div class="not">${G.cariDiger?esc(G.cariDiger.asof)+' itibarıyla, Pusula hesabı. ':''}Temsilciye dokunun, Cari sekmesinde müşteri müşteri görünür.</div></div>
   <div class="kart"><h2>Günlük koli</h2>${gunGrafik(G.gunluk)}</div>
   <div class="kart"><h2>Ürün grupları</h2>${grupTablo(G.gruplar)}</div>`;}
 function ozetEkran(b){return `<div class="kart"><h2>${esc(V.meta.ay)} özeti</h2>${kartlar(b.ozet)}${gyNot}</div>
   <div class="kart"><h2>Günlük koli</h2>${gunGrafik(b.gunluk)}<div class="not">Gri çubuk: Pazar</div></div>
   <div class="kart"><h2>Ürün grupları</h2>${grupTablo(b.gruplar)}</div>`;}
-function hedefEkran(b){const h=b.hedef;if(!h)return '<div class="kart"><div class="bos">Bu bölge için yan ürün hedefi tanımlı değil.</div></div>';
+function hedefKart(h,baslik,birim){if(!h)return `<div class="kart"><h2>${baslik}</h2><div class="bos">Bu bölge için hedef tanımlı değil.</div></div>`;
   const tempo=100*h.gecenIs/h.toplamIs, ok=h.fark>=0;
-  return `<div class="kart"><h2>Yan ürün hedefi · ${esc(V.meta.ay)}</h2>
-   <div class="sayilar"><div class="sayi"><div class="e">Hedef</div><div class="d">${fmt(h.hedef)}</div><div class="k">koli</div></div>
+  return `<div class="kart"><h2>${baslik} · ${esc(V.meta.ay)}</h2>
+   <div class="sayilar"><div class="sayi"><div class="e">Hedef</div><div class="d">${fmt(h.hedef)}</div><div class="k">${birim}</div></div>
    <div class="sayi"><div class="e">Yapılan</div><div class="d">${fmt(h.yapilan)}</div><div class="k">%${h.yuzde}</div></div>
    <div class="sayi"><div class="e">Bugüne kadar olmalıydı</div><div class="d">${fmt(h.olmali)}</div><div class="k">${h.gecenIs} / ${h.toplamIs} iş günü</div></div>
-   <div class="sayi"><div class="e">Kalan günlerde günde</div><div class="d">${fmt(h.gunlukGerek)}</div><div class="k">${h.kalanGun} iş günü kaldı</div></div></div>
+   <div class="sayi"><div class="e">Kalan günlerde günde</div><div class="d">${fmt(h.gunlukGerek)}</div><div class="k">${birim} · ${h.kalanGun} iş günü kaldı</div></div></div>
    <div class="cubuk"><i style="width:${Math.min(h.yuzde,100)}%"></i><b style="left:${tempo}%"></b></div>
-   <div class="not">Siyah çizgi: bugüne kadar olması gereken yer (Pazar hariç iş günü temposu).</div>
-   <p style="margin:10px 0 0;font-weight:600" class="${ok?'iyi':'kotu'}">${ok?`Tempo önünde: +${fmt(h.fark)} koli`:`Tempo gerisinde: ${fmt(-h.fark)} koli`}</p></div>
+   <p style="margin:8px 0 0;font-weight:600" class="${ok?'iyi':'kotu'}">${ok?`Tempo önünde: +${fmt(h.fark)} ${birim}`:`Tempo gerisinde: ${fmt(-h.fark)} ${birim}`}</p></div>`;}
+function hedefEkran(b){return hedefKart(b.hedefEnw,'ENW hedefi (Erikli + NPL + Int.Brand)','litre')+hedefKart(b.hedef,'Yan ürün hedefi','koli')+
+  `<div class="kart"><div class="not" style="margin:0">Siyah çizgi: bugüne kadar olması gereken yer (Pazar hariç iş günü temposu).</div></div>
    <div class="kart"><h2>2026 ayları</h2><div class="bos">Önceki aylar eklenince her ay hedefe göre burada görünecek.</div></div>`;}
+function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
+  const L=c.musteri.filter(m=>m.gecen>=1);
+  return `<div class="kart"><h2>Cari · ${esc(c.asof)} itibarıyla</h2><div class="sayilar">
+   <div class="sayi" style="background:#fdecea"><div class="e">Vadesi geçen</div><div class="d kotu">${tl(c.gecen)}</div><div class="k">${c.gecenMus} müşteri</div></div>
+   <div class="sayi"><div class="e">Toplam açık</div><div class="d">${tl(c.acik)}</div><div class="k">${c.musteri.length} müşteri</div></div></div>
+   <div class="not">Vade ${c.vade} gün. Tahsilatlar en eski faturadan düşülür (Pusula hesabı).</div></div>
+   <div class="kart"><h2>Vadesi geçenler (${L.length})</h2>${L.length?L.map(m=>`<div class="mus ac" style="cursor:pointer"><span>${esc(m.ad)}<br><small>en eski ${m.maxGec} gün · son tahsilat ${t8(m.sonTahsilat)}</small></span><span style="text-align:right"><b class="kotu">${tl(m.gecen)}</b><br><small>açık ${tl(m.acik)}</small></span></div>
+     <div hidden style="background:var(--zemin);border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:12.5px">${m.fat.map(f=>`<div style="display:flex;justify-content:space-between;padding:3px 0"><span>${t8(f.t)} · ${esc(f.no)}</span><span>${tl(f.v)} · <b class="kotu">${f.gec} gün</b></span></div>`).join('')}</div>`).join(''):'<div class="bos">Vadesi geçen alacak yok 👏</div>'}</div>`;}
+function cariEkran(b){return cariListe(b.cari);}
 function almayanEkran(b){const L=b.almayanlar;if(!L.length)return '<div class="kart"><div class="bos">Son 3 ayda alıp bu ay almayan müşteri yok 👏</div></div>';
   const gr={};L.forEach(m=>(gr[m.rut]=gr[m.rut]||[]).push(m));
   return `<div class="kart"><h2>Bu ay almayanlar (${L.length})</h2><div class="not" style="margin:-4px 0 10px">Son 3 ayda alıp bu ay henüz almayan müşteriler, rut gününe göre. Rut günü = en sık alım yaptığı gün.</div>
