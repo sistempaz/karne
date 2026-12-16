@@ -35,7 +35,7 @@ header .cikis{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius
 header select{margin-top:8px;width:100%;padding:8px;border-radius:8px;border:0;background:#fff;color:var(--yazi);font-weight:600}
 .cevrimdisi{background:#fff4dc;color:#7a5200;font-size:12.5px;padding:6px 16px;text-align:center}
 main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:860px;margin:0 auto}
-.kart{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.kart{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow-x:auto}
 .kart h2{font-size:14.5px;margin:0 0 10px;color:var(--mavi)}
 .kart .not{color:var(--gri);font-size:12.5px;margin-top:8px}
 .sayilar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -163,28 +163,29 @@ const gyNot0='<div class="uyari">Geçen yıl kıyası ve aylık grafikler: önce
 function genelEkran(){const G=V.genel;
   return `<div class="kart"><h2>Genel toplam · ${esc(V.meta.ay)}</h2>${kartlar(G.ozet)}
    <div class="sayilar" style="margin-top:10px"><div class="sayi"><div class="e">Yan ürün koli</div><div class="d">${fmt(G.ozet.yanKoli)}</div></div><div class="sayi"><div class="e">Su (Çoban, Buzdağı, Saka)</div><div class="d">${fmt(G.ozet.suKoli)}</div></div></div></div>
-  ${kiyasTablo(G.kiyas)}
-  <div class="kart"><h2>Bölge bölge</h2><table><tr><th>Temsilci</th><th>Koli</th><th>Nokta</th><th>E+I litre</th><th>Yan ürün</th></tr>
-   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}"><td><b>${esc(b.temsilci)}</b><br><small style="color:var(--gri)">${esc(b.bolge)}</small></td><td>${fmt(b.koli)}<br>${yuz(b.koli,b.gyKoli)}</td><td>${fmt(b.nokta)}</td><td>${fmt(b.erikliLitre)}</td><td>${fmt(b.yanKoli)}</td></tr>`).join('')}</table>
-   <div class="not">Satıra dokunun, bölgenin karnesi açılır. Koli altındaki oran: geçen yıl aynı döneme göre. Müşteri, satışı en son hangi temsilcideyse orada sayılır.</div></div>
   <div class="kart"><h2>Hedef gerçekleşme</h2><table><tr><th>Temsilci</th><th>ENW litre</th><th>FKNS</th><th>İçecek</th><th>Beyoğlu</th></tr>
    ${G.bolgeler.map(b=>{const t=100*V.meta.gecenIs/V.meta.toplamIs,h=b.hedefYuzde||{},y=v=>v==null?'–':`<span class="${v>=t?'iyi':'kotu'}">%${v}</span>`;
      return `<tr class="tik" data-k="${esc(b.kod)}" data-s="hedef"><td>${esc(b.temsilci)}</td><td>${y(h['Erikli + Int.Brand (ENW)'])}</td><td>${y(h['Erikli + Int.Brand aktif müşteri (FKNS)'])}</td><td>${y(h['İçecek'])}</td><td>${y(h['Beyoğlu Gazozu'])}</td></tr>`}).join('')}</table>
    <div class="not">Bugüne kadar olması gereken: %${Math.round(100*V.meta.gecenIs/V.meta.toplamIs)} (${V.meta.gecenIs}/${V.meta.toplamIs} iş günü). Yeşil: tempo önünde.</div></div>
-  <div class="kart"><h2>Son cari dönüşleri</h2><div id="donusGenel"><div class="bos">Yükleniyor…</div></div></div>
+  <div class="kart"><h2>Bölge bölge</h2><table><tr><th>Temsilci</th><th>Koli</th><th>Nokta</th><th>E+I litre</th><th>Yan ürün</th></tr>
+   ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}"><td><b>${esc(b.temsilci)}</b><br><small style="color:var(--gri)">${esc(b.bolge)}</small></td><td>${fmt(b.koli)}<br>${yuz(b.koli,b.gyKoli)}</td><td>${fmt(b.nokta)}</td><td>${fmt(b.erikliLitre)}</td><td>${fmt(b.yanKoli)}</td></tr>`).join('')}</table>
+   <div class="not">Satıra dokunun, bölgenin karnesi açılır. Koli altındaki oran: geçen yıl aynı döneme göre. Müşteri, satışı en son hangi temsilcideyse orada sayılır.</div></div>
   <div class="kart"><h2>Cari</h2><table><tr><th>Temsilci</th><th>60+ gün</th><th>Vadesi geçen</th><th>10 gün kalan</th><th>Açık</th></tr>
    ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}" data-s="cari"><td>${esc(b.temsilci)}</td><td style="color:#7a0c0c;font-weight:700">${tl(b.cariBatak)}</td><td class="kotu">${tl(b.cariGecen)}</td><td style="color:var(--turuncu)">${tl(b.cariYaklasan)}</td><td>${tl(b.cariAcik)}</td></tr>`).join('')}
    ${G.cariDiger?`<tr><td>Diğer (temsilcisiz)</td><td style="color:#7a0c0c;font-weight:700">${tl(G.cariDiger.batak)}</td><td class="kotu">${tl(G.cariDiger.gecen)}</td><td style="color:var(--turuncu)">${tl(G.cariDiger.yaklasan)}</td><td>${tl(G.cariDiger.acik)}</td></tr>`:''}
    <tr class="ana"><td>Toplam</td>${['Batak','Gecen','Yaklasan','Acik'].map(k=>`<td>${tl(G.bolgeler.reduce((s,b)=>s+(b['cari'+k]||0),0)+(G.cariDiger?G.cariDiger[k.toLowerCase()]:0))}</td>`).join('')}</tr></table>
    <div class="not">${G.cariDiger?esc(G.cariDiger.asof)+' itibarıyla, Pusula hesabı. ':''}Temsilciye dokunun, Cari sekmesinde müşteri müşteri görünür.</div></div>
-  <div class="kart"><h2>Günlük koli</h2>${gunGrafik(G.gunluk)}</div>
+  <div class="kart"><h2>Son cari dönüşleri</h2><div id="donusGenel"><div class="bos">Yükleniyor…</div></div></div>
   <div class="kart"><h2>Ürün grupları · ${esc(V.meta.ay)}</h2>${grupTablo(G.gruplar)}</div>
-  ${ayGrafik(G.aylik,'koli','Aylık koli')}${ayGrafik(G.aylik,'litre','Aylık Erikli + Int.Brand litre')}${ayGrafik(G.aylik,'nokta','Aylık sipariş veren nokta')}`;}
+  <div class="kart"><h2>Günlük koli</h2>${gunGrafik(G.gunluk)}</div>
+  ${ayGrafik(G.aylik,'koli','Aylık koli')}${ayGrafik(G.aylik,'litre','Aylık Erikli + Int.Brand litre')}${ayGrafik(G.aylik,'nokta','Aylık sipariş veren nokta')}
+  ${kiyasTablo(G.kiyas)}
+  `;}
 function ozetEkran(b){return `<div class="kart"><h2>${esc(V.meta.ay)} özeti</h2>${kartlar(b.ozet)}</div>
-  ${kiyasTablo(b.kiyas)}
-  <div class="kart"><h2>Günlük koli</h2>${gunGrafik(b.gunluk)}<div class="not">Gri çubuk: Pazar</div></div>
   <div class="kart"><h2>Ürün grupları · ${esc(V.meta.ay)}</h2>${grupTablo(b.gruplar)}</div>
-  ${ayGrafik(b.aylik,'koli','Aylık koli')}${ayGrafik(b.aylik,'litre','Aylık Erikli + Int.Brand litre')}${ayGrafik(b.aylik,'nokta','Aylık sipariş veren nokta')}`;}
+  <div class="kart"><h2>Günlük koli</h2>${gunGrafik(b.gunluk)}<div class="not">Gri çubuk: Pazar</div></div>
+  ${ayGrafik(b.aylik,'koli','Aylık koli')}${ayGrafik(b.aylik,'litre','Aylık Erikli + Int.Brand litre')}${ayGrafik(b.aylik,'nokta','Aylık sipariş veren nokta')}
+  ${kiyasTablo(b.kiyas)}`;}
 function hedefKart(h,baslik,birim){if(!h)return `<div class="kart"><h2>${baslik}</h2><div class="bos">Bu bölge için hedef tanımlı değil.</div></div>`;
   const tempo=100*h.gecenIs/h.toplamIs, ok=h.fark>=0;
   return `<div class="kart"><h2>${baslik} · ${esc(V.meta.ay)}</h2>
