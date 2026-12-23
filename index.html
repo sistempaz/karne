@@ -72,6 +72,11 @@ tr.tik:active{background:var(--mavi2)}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--cizgi);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;background:none;border:0;padding:9px 1px 8px;font-size:10.5px;color:var(--gri);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:19px;line-height:1}
+nav button{position:relative;line-height:1.15}
+nav em{position:absolute;top:4px;left:calc(50% + 5px);background:var(--kirmizi);color:#fff;font:700 10px/16px sans-serif;min-width:16px;padding:0 4px;border-radius:8px}
+.vk{background:#fff;border:1px solid var(--cizgi);border-radius:14px;padding:12px 14px;margin-bottom:10px}.vk.kir{border-color:var(--kirmizi)}
+.vk .s{display:flex;justify-content:space-between;gap:10px;font-weight:700}.vk .s span:last-child{white-space:nowrap}.vk .a{font-size:12.5px;color:var(--gri);margin-top:2px}.vk .a.kotu{color:var(--kirmizi);font-weight:600}
+.vk .dbtn button{min-width:0;padding:11px 2px;font-size:13.5px}.vk .dbtn button.on{background:var(--mavi);color:#fff;border-color:var(--mavi)}
 nav button.aktif{color:var(--mavi);font-weight:700}
 svg text{font-size:9px;fill:var(--gri)}
 @media(min-width:700px){.sayilar{grid-template-columns:repeat(4,1fr)}}
@@ -121,7 +126,7 @@ $('#cikis').onclick=()=>{try{localStorage.removeItem('karne_pw')}catch(_){}locat
 (async()=>{let pw=null;try{pw=localStorage.getItem('karne_pw')}catch(_){}if(pw){try{V=await yukle(pw);baslat();}catch(_){}}})();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 
-const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayan'],['kayip','🔄','Kayıp/Yeni'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
+const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayan'],['kayip','🔄','Kayıp/Yeni'],['vadesi','⏰','Vadesi geçen'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
 const tl=n=>fmt(n)+' ₺';
 const t8=t=>t?String(t).slice(6,8)+'.'+String(t).slice(4,6)+'.'+String(t).slice(0,4):'–';
 function baslat(){$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML='Veri: '+esc(V.meta.veriTarihi)+'<br>'+esc(V.meta.ay);
@@ -134,9 +139,9 @@ function ciz(){const b=aktifBolge();
   if(V.tur==='yonetici'&&!b){$('#hAd').textContent=V.ad;$('#hBolge').textContent='Tüm bölgeler';$('#nav').innerHTML='';$('#icerik').innerHTML=genelEkran();donusGenel();
     document.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme=tr.dataset.s||'ozet';ciz();scrollTo(0,0);});return;}
   $('#hAd').textContent=b.temsilci;$('#hBolge').textContent=b.bolge;
-  $('#nav').innerHTML=SEKMELER.map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}</button>`).join('');
-  document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{sekme=x.dataset.k;ciz();scrollTo(0,0);});
-  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,cari:cariEkran,kamp:kampEkran}[sekme](b);
+  $('#nav').innerHTML=SEKMELER.map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}${k==='vadesi'?'<em id="vRozet" hidden></em>':''}</button>`).join('');vRozetYaz(b);if(!VD[vk(b)])vYukle(b);
+  document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{sekme=x.dataset.k;ciz();scrollTo(0,0);if(sekme==='vadesi')vYukle(b);});
+  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,vadesi:vadesiEkran,cari:cariEkran,kamp:kampEkran}[sekme](b);
   document.querySelectorAll('.mus.ac').forEach(m=>m.onclick=()=>{const d=m.nextElementSibling;d.hidden=!d.hidden;});}
 
 function kartlar(o){return `<div class="sayilar">
@@ -247,6 +252,60 @@ function kampEkran(){const K=V.meta.kampanyalar||[];
   return `<div class="kart"><h2>Aktif kampanyalar</h2>${K.length?K.map(k=>`<div class="kamp">${esc(k)}</div>`).join(''):'<div class="bos">Kampanya listesi henüz girilmedi.</div>'}
    <div class="uyari">${esc(V.meta.kampanyaNotu)}</div></div>`;}
 
+// ---------- Vadesi geçen (temsilcinin iş listesi) ----------
+const V_ALT=500, V_GUN=7, SORUN='SORUN: ';
+const vk=b=>b.fbBolge||b.temsilci;
+const VD={}; // bölge -> {L:dönüşler, hata}
+const gunYaz=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+const gunFark=(a,b)=>{const f=t=>Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8));return Math.round((f(b)-f(a))/864e5);};
+const sorunMu=d=>d.durum==='not'&&d.not.startsWith(SORUN);
+// Bir carinin durumu. bekle:true ise listeden kalkar, takiptekilere geçer.
+function vDurum(m,L){const bugun=gunYaz(new Date());
+  const d=L.find(x=>x.kod===m.kod&&(x.durum==='tahsil'||x.durum==='soz'||sorunMu(x)));
+  const normal={sira:2,yazi:m.maxGec+' gün gecikti'};if(!d)return normal;
+  const g=gunYaz(new Date(d.zaman||d.yerel||Date.now())),yas=gunFark(g,bugun),odendi=String(m.sonTahsilat||'')>=g;
+  const kalan={sira:2,yazi:`${m.maxGec} gün gecikti · ${t8(m.sonTahsilat)} tahsilatından sonra kalan`};
+  if(d.durum==='tahsil'){if(odendi)return kalan;
+    return yas<V_GUN?{bekle:true,yazi:`Ödedi (${t8(g)}) · Prof'ta bekliyor`}:{sira:1,kir:true,yazi:`${t8(g)} günü "ödedi" denmiş, Prof'ta tahsilat yok · ${m.maxGec} gün gecikti`};}
+  if(d.durum==='soz'){const s=d.sozTarih.replace(/-/g,'');
+    if(s>bugun)return {bekle:true,yazi:'Söz: '+t8(s)};if(odendi)return kalan;
+    return s===bugun?{sira:1,yazi:`Söz günü bugün · ${m.maxGec} gün gecikti`}:{sira:0,kir:true,yazi:`Sözü geçti: ${t8(s)} · ${m.maxGec} gün gecikti`};}
+  return yas<V_GUN?{bekle:true,yazi:`Sorun var (${t8(g)}): ${d.not.slice(SORUN.length)}`}:{sira:2,yazi:`${m.maxGec} gün gecikti · sorun: ${d.not.slice(SORUN.length)}`};}
+function vListe(b){const L=(VD[vk(b)]&&VD[vk(b)].L)||[];
+  const H=((b.cari&&b.cari.musteri)||[]).filter(m=>m.gecen>=V_ALT).map(m=>({m,d:vDurum(m,L)}));
+  return {hepsi:H,is:H.filter(x=>!x.d.bekle).sort((x,y)=>x.d.sira-y.d.sira||y.m.maxGec-x.m.maxGec||y.m.gecen-x.m.gecen),
+    bekle:H.filter(x=>x.d.bekle).sort((x,y)=>y.m.gecen-x.m.gecen)};}
+function vRozetYaz(b){const e=$('#vRozet');if(!e)return;const v=VD[vk(b)],n=v?vListe(b).is.length:0;e.textContent=n;e.hidden=!n;}
+async function vYukle(b){const eski=VD[vk(b)]||(VD[vk(b)]={L:[],yuk:true}),v={L:[]};
+  if(V.fb){try{await kuyrukGonder();v.L=await fbOku(b.fbBolge);}catch(e){v.hata=true;v.L=eski.L.filter(d=>d.zaman);}
+    v.L=kuyruk().filter(k=>k.bolge===b.fbBolge).reverse().concat(v.L);}
+  VD[vk(b)]=v;if(aktifBolge()!==b)return;vRozetYaz(b);if(sekme==='vadesi'&&!document.querySelector('.vk .form'))ciz();}
+function vKart({m,d}){return `<div class="vk${d.kir?' kir':''}"><div class="s"><span>${esc(m.ad)}</span><span>${tl(m.gecen)}</span></div><div class="a${d.kir?' kotu':''}">${esc(d.yazi)}</div>
+  ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-v="tahsil">Ödedi</button><button data-v="soz">Söz verdi</button><button data-v="sorun">Sorun var</button></div>`:''}</div>`;}
+function vadesiEkran(b){const v=VD[vk(b)];setTimeout(()=>vBagla(b),0);
+  if(!b.cari)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
+  if(!v||v.yuk)return '<div class="kart"><div class="bos">Yükleniyor…</div></div>';
+  const {hepsi,is,bekle}=vListe(b);
+  return `<div class="kart"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:19px"><span>Aranacak</span><span class="kotu">${tl(is.reduce((s,x)=>s+x.m.gecen,0))}</span></div>
+   <div class="not" style="margin-top:2px">Toplam ${hepsi.length} cari · tamam ${bekle.length} · kalan ${is.length}</div><div class="not">Cari verisi: ${esc(b.cari.asof)} · ${V_ALT} ₺ altı gösterilmez</div>
+   ${v.hata?'<div class="uyari">Dönüşler okunamadı (internet?). Daha önce işaretlenen cariler de listede görünebilir.</div>':''}</div>
+  ${is.length?is.map(vKart).join(''):'<div class="kart"><div class="bos">Aranacak cari kalmadı.</div></div>'}
+  ${bekle.length?`<details id="vTakip"><summary style="padding:8px 4px 12px;font-weight:600;color:var(--gri);cursor:pointer">Takipte olanlar (${bekle.length})</summary>${bekle.map(vKart).join('')}</details>`:''}`;}
+function vBagla(b){document.querySelectorAll('.vk .dbtn button').forEach(btn=>btn.onclick=()=>{const box=btn.parentElement,k=btn.dataset.v,acik=btn.classList.contains('on');
+  document.querySelectorAll('.vk .form').forEach(f=>f.remove());document.querySelectorAll('.vk .on').forEach(x=>x.classList.remove('on'));if(acik)return;
+  btn.classList.add('on');const f=document.createElement('div');f.className='form';f.style.padding='4px 0 0';const n=new Date(),bugun=gunYaz(n).replace(/(....)(..)(..)/,'$1-$2-$3');
+  f.innerHTML=(k==='soz'?`<label style="font-size:12.5px;color:var(--gri)">Ödeme günü<input type="date" name="t" min="${bugun}"></label>`:'')+(k==='sorun'?'<textarea name="n" rows="2" maxlength="400" placeholder="Sorun ne? Kısaca yazın"></textarea>':'')+'<button>Kaydet</button> <span class="dur" style="font-size:12.5px;color:var(--kirmizi)"></span>';
+  box.after(f);const dur=f.querySelector('.dur'),kay=f.querySelector('button');
+  kay.onclick=async()=>{const t=f.querySelector('[name=t]'),a=f.querySelector('[name=n]');
+    if(t&&!t.value){dur.textContent='Ödeme gününü seçin';return;}if(t&&t.value<bugun){dur.textContent='Geçmiş bir gün seçilemez';return;}
+    if(a&&!a.value.trim()){dur.textContent='Sorunu kısaca yazın';return;}
+    kay.disabled=true;dur.style.color='var(--gri)';dur.textContent='Kaydediliyor…';
+    const kayit={bolge:b.fbBolge,kod:box.dataset.kod,ad:box.dataset.ad,durum:k==='sorun'?'not':k,sozTarih:t?t.value:'',not:a?SORUN+a.value.trim():'',kim:b.temsilci,yerel:new Date().toISOString()};
+    let bekliyor=false;try{await fbYaz(kayit);}catch(e){bekliyor=true;const q=kuyruk();q.push(kayit);kuyrukYaz(q);}
+    VD[vk(b)].L.unshift(kayit);
+    if(bekliyor){dur.textContent='Gönderilemedi: telefonda saklandı, bağlantı gelince gönderilecek';await new Promise(r=>setTimeout(r,1800));}
+    if(sekme==='vadesi'&&aktifBolge()===b){const y=scrollY;ciz();scrollTo(0,y);}else vRozetYaz(b);};});}
+
 // ---------- Firebase (cari dönüşleri) ----------
 const FB={tok:null,exp:0};
 const DURUM={tahsil:'✅ Tahsil edildi',soz:'📅 Ödeme sözü',not:'📝 Not'};
@@ -268,8 +327,9 @@ async function fbOku(bolge){const t=await fbToken();
 // çevrimdışı kuyruk
 const kuyruk=()=>{try{return JSON.parse(localStorage.getItem('karne_kuyruk')||'[]')}catch(_){return[]}};
 const kuyrukYaz=k=>{try{localStorage.setItem('karne_kuyruk',JSON.stringify(k))}catch(_){}};
-async function kuyrukGonder(){let k=kuyruk();if(!k.length||!navigator.onLine)return;const kalan=[];for(const d of k){try{await fbYaz(d)}catch(e){kalan.push(d)}}kuyrukYaz(kalan);}
-window.addEventListener('online',()=>{kuyrukGonder().then(()=>{if(sekme==='cari')ciz();});});
+let kgSoz=null;const kuyrukGonder=()=>kgSoz||(kgSoz=kuyrukGonder1().finally(()=>{kgSoz=null;}));
+async function kuyrukGonder1(){let k=kuyruk();if(!k.length||!navigator.onLine)return;const kalan=[];for(const d of k){try{await fbYaz(d)}catch(e){kalan.push(d)}}kuyrukYaz(kalan);}
+window.addEventListener('online',()=>{kuyrukGonder().then(()=>{if(sekme==='cari')ciz();const b=V&&aktifBolge();if(b)vYukle(b);});});
 const zf=z=>{if(!z)return 'gönderilmeyi bekliyor';const d=new Date(z);return d.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});};
 const dSatir=(d,ad)=>`<div class="d"><b>${DURUM[d.durum]||esc(d.durum)}</b>${d.sozTarih?' · söz: '+esc(d.sozTarih.split('-').reverse().join('.')):''} <small style="color:var(--gri)">· ${zf(d.zaman)}${ad?' · '+esc(ad):''}</small>${d.not?`<div>${esc(d.not)}</div>`:''}</div>`;
 const fbBolgeAd=k=>{const b=Object.values(V.bolgeler||{}).find(x=>x.fbBolge===k);return b?b.temsilci:k;};
@@ -281,11 +341,11 @@ async function donusBagla(b){
     box.after(f);
     f.querySelector('button').onclick=async()=>{const t=f.querySelector('[name=t]'),n=f.querySelector('[name=n]');
       if(d==='soz'&&!t.value){f.querySelector('.dur').textContent='Söz tarihini seçin';return;}
-      const kayit={bolge:b.fbBolge,kod:box.dataset.kod,ad:box.dataset.ad,durum:d,sozTarih:t?t.value:'',not:(n?n.value:'').slice(0,480),kim:b.temsilci};
+      const kayit={bolge:b.fbBolge,kod:box.dataset.kod,ad:box.dataset.ad,durum:d,sozTarih:t?t.value:'',not:(n?n.value:'').slice(0,480),kim:b.temsilci,yerel:new Date().toISOString()};
       f.querySelector('.dur').textContent='Kaydediliyor…';
       try{await fbYaz(kayit);f.querySelector('.dur').textContent='Kaydedildi ✓';}
       catch(e){const k=kuyruk();k.push(kayit);kuyrukYaz(k);f.querySelector('.dur').textContent='İnternet yok: kaydedildi, bağlantı gelince gönderilecek';}
-      setTimeout(()=>donusYukle(b),600);};});
+      if(VD[vk(b)])VD[vk(b)].L.unshift(kayit);vRozetYaz(b);setTimeout(()=>donusYukle(b),600);};});
   donusYukle(b);}
 async function donusYukle(b){const hedef=$('#donusBolge');if(!V.fb){hedef&&(hedef.innerHTML='<div class="bos">Kayıt sistemi yok.</div>');return;}
   await kuyrukGonder();let L=[];try{L=await fbOku(b.fbBolge);}catch(e){hedef&&(hedef.innerHTML='<div class="bos">Dönüşler okunamadı (internet?).</div>');return;}
