@@ -130,7 +130,7 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayan'],['kayip','🔄','Kayıp/Yeni'],['vadesi','⏰','Vadesi geçen'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
 const tl=n=>fmt(n)+' ₺';
 const t8=t=>t?String(t).slice(6,8)+'.'+String(t).slice(4,6)+'.'+String(t).slice(0,4):'–';
-function baslat(){if(V.sog&&!window.sogHazir){addEventListener('sog',()=>baslat(),{once:true});return;}if(window.sogHazir===2&&V.tur!=='depo')delete V.sog;if(V.tur==='depo'){sDepoBaslat();return;}$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML='Veri: '+esc(V.meta.veriTarihi)+'<br>'+esc(V.meta.ay);
+function baslat(){if(V.sog&&!window.sogHazir){addEventListener('sog',()=>baslat(),{once:true});return;}if(window.sogHazir===2&&V.tur!=='depo')delete V.sog;if(V.tur==='depo'){sDepoBaslat();return;}$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML=(V.meta.olusturma?'Güncelleme: '+esc(V.meta.olusturma)+'<br>':'')+'Satış verisi: '+esc(V.meta.veriTarihi);
   if(V.tur==='yonetici'){const s=$('#secim');s.hidden=false;
     s.innerHTML='<option value="">Genel toplam</option>'+Object.values(V.bolgeler).map(b=>`<option value="${esc(b.kod)}">${esc(b.temsilci)} · ${esc(b.bolge)}</option>`).join('');
     s.onchange=()=>{secili=s.value||null;sekme='ozet';ciz();};}
