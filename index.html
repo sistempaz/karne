@@ -72,6 +72,7 @@ tr.tik:active{background:var(--mavi2)}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--cizgi);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;background:none;border:0;padding:9px 1px 8px;font-size:10.5px;color:var(--gri);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:19px;line-height:1}
+.alsec label{display:flex;align-items:center;gap:8px;padding:9px 2px;font-size:14.5px;border-bottom:1px solid var(--cizgi)}.alsec label b{margin-left:auto}.alsec{margin-bottom:8px}.form .alsec input{width:18px;height:18px;margin:0;padding:0}
 nav button{position:relative;line-height:1.15}
 nav em{position:absolute;top:4px;left:calc(50% + 5px);background:var(--kirmizi);color:#fff;font:700 10px/16px sans-serif;min-width:16px;padding:0 4px;border-radius:8px}
 .vk{background:#fff;border:1px solid var(--cizgi);border-radius:14px;padding:12px 14px;margin-bottom:10px}.vk.kir{border-color:var(--kirmizi)}
@@ -239,7 +240,7 @@ function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari veri
       <div style="display:flex;justify-content:space-between;padding:2px 0 6px;font-weight:600"><span>Açık bakiye</span><span>${tl(m.acik)}</span></div>
       ${m.fat.map(f=>`<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-top:1px solid var(--cizgi)"><span>${t8(f.t)} · ${esc(f.no)}<br><small style="color:var(--gri)">vade ${t8(f.vade)}</small></span><span style="text-align:right">${tl(f.v)}<br>${fatDurum(f)}</span></div>`).join('')}
       <div class="dl" data-kod="${esc(m.kod)}"></div>
-      ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-d="tahsil">✅ Tahsil edildi</button><button data-d="soz">📅 Ödeme sözü</button><button data-d="not">📝 Not</button></div>`:''}</div>`).join(''):'<div class="bos">Bu süzgeçte müşteri yok.</div>'}</div>`;}
+      ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-d="tahsil">✅ Ödeme alındı</button><button data-d="soz">📅 Ödeme sözü</button><button data-d="not">📝 Not</button></div>`:''}</div>`).join(''):'<div class="bos">Bu süzgeçte müşteri yok.</div>'}</div>`;}
 function cariEkran(b){setTimeout(()=>{donusBagla(b);
     document.querySelectorAll('.cf button').forEach(x=>x.onclick=()=>{if(x.dataset.f)cariF=x.dataset.f;if(x.dataset.s)cariS=x.dataset.s;ciz();});
     const q=$('#cq');if(q){q.oninput=()=>{cariQ=q.value;const p=q.selectionStart;ciz();const n=$('#cq');n.focus();n.setSelectionRange(p,p);};}},0);return cariListe(b.cari)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
@@ -261,21 +262,38 @@ const vk=b=>b.fbBolge||b.temsilci;
 const VD={}; // bölge -> {L:dönüşler, hata}
 const gunYaz=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 const gunFark=(a,b)=>{const f=t=>Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8));return Math.round((f(b)-f(a))/864e5);};
+const ALINAN='ALINAN: ', KISMI='Bir kısmı';
+const fk=v=>Number(v).toLocaleString('tr-TR',{minimumFractionDigits:Math.abs(v%1)>0.004?2:0,maximumFractionDigits:2});
+const tutarOku=x=>{const t=String(x).replace(/[\s₺]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');return /^\d+(\.\d{1,2})?$/.test(t)?+t:NaN;};
+// "ALINAN: Bir kısmı · 5.000 ₺" -> {tip, tutar}; eski kayıtlarda null
+const alinan=d=>{const m=/^ALINAN: (.+?) · ([\d.,]+) ₺/.exec(d.not||'');return m?{tip:m[1],tutar:tutarOku(m[2])}:null;};
+const alinanYaz=d=>{const a=alinan(d);return a?`${a.tip} alındı: ${fk(a.tutar)} ₺`:'Ödeme alındı';};
+function alinanForm(m){const ayni=m.acik-m.gecen<1,S=[['Carinin tamamı',m.acik]];if(m.gecen>=1&&!ayni)S.push(['Vadesi geçenin tamamı',m.gecen]);S.push([KISMI,null]);
+  return `<div class="alsec">${S.map(([a,v],i)=>`<label><input type="radio" name="al" value="${i}" data-tip="${a}" data-tutar="${v??''}"> ${a}${v==null?'':` <b>${tl(v)}</b>`}</label>`).join('')}</div><div class="altut" hidden><input name="tutar" inputmode="decimal" autocomplete="off" placeholder="Alınan tutar (₺)"><div class="alon" style="font-size:12.5px;color:var(--gri);margin:-2px 0 6px"></div></div>`;}
+function alinanBagla(f,m){const k=f.querySelector('.altut'),t=f.querySelector('[name=tutar]'),o=f.querySelector('.alon');
+  f.querySelectorAll('[name=al]').forEach(x=>x.onchange=()=>{k.hidden=x.dataset.tip!==KISMI;if(!k.hidden)t.focus();});
+  t.oninput=()=>{const v=tutarOku(t.value);o.textContent=!t.value?'':!(v>0)?'Tutarı rakamla yazın':v>m.acik+1?`${fk(v)} ₺ · cari bakiyesinden (${tl(m.acik)}) fazla, kontrol edin`:`${fk(v)} ₺ alındı, caride ${fk(m.acik-v)} ₺ kalıyor`;};}
+// Seçimi kayda çevirir; eksikse {hata}
+function alinanSec(f){const x=f.querySelector('[name=al]:checked');if(!x)return {hata:'Ne kadar alındığını seçin'};
+  const v=x.dataset.tip===KISMI?tutarOku(f.querySelector('[name=tutar]').value):+x.dataset.tutar;if(!(v>0))return {hata:'Alınan tutarı yazın'};return {not:`${ALINAN}${x.dataset.tip} · ${fk(v)} ₺`};}
 const sorunMu=d=>d.durum==='not'&&d.not.startsWith(SORUN);
 // Bir carinin durumu. bekle:true ise listeden kalkar, takiptekilere geçer.
-function vDurum(m,L){const bugun=gunYaz(new Date());
+function vDurum(m,L,asof){const bugun=gunYaz(new Date());
   const d=L.find(x=>x.kod===m.kod&&(x.durum==='tahsil'||x.durum==='soz'||sorunMu(x)));
   const normal={tur:'yok',sira:2,yazi:m.maxGec+' gün gecikti'};if(!d)return normal;
   const g=gunYaz(new Date(d.zaman||d.yerel||Date.now())),yas=gunFark(g,bugun),odendi=String(m.sonTahsilat||'')>=g;
   const kalan={tur:'kalan',sira:2,yazi:`${m.maxGec} gün gecikti · ${t8(m.sonTahsilat)} tahsilatından sonra kalan`};
-  if(d.durum==='tahsil'){if(odendi)return kalan;
-    return yas<V_GUN?{tur:'odedi',bekle:true,yazi:`Ödedi (${t8(g)}) · Prof'ta bekliyor`}:{tur:'odedi',sira:1,kir:true,yazi:`${t8(g)} günü "ödedi" denmiş, Prof'ta tahsilat yok · ${m.maxGec} gün gecikti`};}
+  if(d.durum==='tahsil'){if(odendi)return kalan;const a=alinan(d);
+    if(yas>=V_GUN)return {tur:'odedi',sira:1,kir:true,yazi:`${t8(g)}: ${alinanYaz(d)}, Prof'ta tahsilat yok · ${m.maxGec} gün gecikti`};
+    if(a&&a.tip===KISMI&&a.tutar<m.gecen-1)return {tur:'kismi',sira:3,yazi:`${alinanYaz(d)} (${t8(g)}) · vadesi geçenden ${fk(m.gecen-a.tutar)} ₺ kaldı`};
+    return {tur:'odedi',bekle:true,yazi:`${alinanYaz(d)} (${t8(g)}) · Prof'ta bekliyor`};}
   if(d.durum==='soz'){const s=d.sozTarih.replace(/-/g,'');
-    if(s>bugun)return {tur:'soz',bekle:true,yazi:'Söz: '+t8(s)};if(odendi)return kalan;
+    if(s>bugun)return {tur:'soz',bekle:true,yazi:'Söz: '+t8(s)};if(s>g?String(m.sonTahsilat||'')>g:odendi)return kalan;
+    if(s<bugun&&asof<s)return {tur:'soz',sira:1,yazi:`Söz günü ${t8(s)} geçti, Prof verisi ${t8(asof)} tarihli · ${m.maxGec} gün gecikti`};
     return s===bugun?{tur:'soz',sira:1,yazi:`Söz günü bugün · ${m.maxGec} gün gecikti`}:{tur:'sozgecti',sira:0,kir:true,yazi:`Sözü geçti: ${t8(s)} · ${m.maxGec} gün gecikti`};}
   return yas<V_GUN?{tur:'sorun',bekle:true,yazi:`Sorun var (${t8(g)}): ${d.not.slice(SORUN.length)}`}:{tur:'sorun',sira:2,yazi:`${m.maxGec} gün gecikti · sorun: ${d.not.slice(SORUN.length)}`};}
 function vListe(b){const L=(VD[vk(b)]&&VD[vk(b)].L)||[];
-  const H=((b.cari&&b.cari.musteri)||[]).filter(m=>m.gecen>=V_ALT).map(m=>({m,d:vDurum(m,L)}));
+  const H=((b.cari&&b.cari.musteri)||[]).filter(m=>m.gecen>=V_ALT).map(m=>({m,d:vDurum(m,L,String(b.cari.asof).split('.').reverse().join(''))}));
   return {hepsi:H,is:H.filter(x=>!x.d.bekle).sort((x,y)=>x.d.sira-y.d.sira||y.m.maxGec-x.m.maxGec||y.m.gecen-x.m.gecen),
     bekle:H.filter(x=>x.d.bekle).sort((x,y)=>y.m.gecen-x.m.gecen)};}
 // Yönetici: tüm bölgelerin takip özeti
@@ -293,14 +311,14 @@ function gVadesiEkran(){if(!gHazir)return '<div class="kart"><div class="bos">Y�
   <div class="kart"><h2>Temsilci temsilci</h2><table><tr><th>Temsilci</th><th>Vadesi geçen</th><th>Kalan</th><th>Tamam</th><th>Sözü geçti</th></tr>
     ${B.slice().sort((x,y)=>top(y.v.hepsi)-top(x.v.hepsi)).map(({b,v})=>{const s=v.hepsi.filter(x=>x.d.tur==='sozgecti').length;return `<tr class="tik" data-k="${esc(b.kod)}" data-s="vadesi"><td>${esc(b.temsilci)}</td><td>${tl(top(v.hepsi))}</td><td>${v.is.length}</td><td class="iyi">${v.bekle.length}</td><td class="${s?'kotu':''}">${s}</td></tr>`;}).join('')}
     <tr class="ana"><td>Toplam</td><td>${tl(top(H))}</td><td>${kal.length}</td><td>${H.length-kal.length}</td><td>${al('sozgecti').length}</td></tr></table><div class="not">Temsilciye dokunun, kendi listesi açılır.</div></div>
-  ${liste('soz','Sözünü tutmayanlar',al('sozgecti'),1)}${liste('yok','Dönüş yapılmayanlar',al('yok'))}${liste('sorun','Sorunlu olanlar',al('sorun'))}${liste('odedi',"Ödedi denen, Prof'ta görünmeyen",al('odedi'))}${liste('bekle','Söz günü bekleyenler',al('soz'))}${liste('kalan','Kısmi ödeme, kalanı duran',al('kalan'))}`;}
+  ${liste('soz','Sözünü tutmayanlar',al('sozgecti'),1)}${liste('yok','Dönüş yapılmayanlar',al('yok'))}${liste('sorun','Sorunlu olanlar',al('sorun'))}${liste('odedi',"Ödeme alındı, Prof'ta görünmeyen",al('odedi'))}${liste('kismi','Bir kısmı alındı, kalanı duran',al('kismi'))}${liste('bekle','Söz günü bekleyenler',al('soz'))}${liste('kalan',"Prof'ta ödeme var, kalanı duran",al('kalan'))}`;}
 function vRozetYaz(b){const e=$('#vRozet');if(!e)return;const v=VD[vk(b)],n=v?vListe(b).is.length:0;e.textContent=n;e.hidden=!n;}
 async function vYukle(b){const eski=VD[vk(b)]||(VD[vk(b)]={L:[],yuk:true}),v={L:[]};
   if(V.fb){try{await kuyrukGonder();v.L=await fbOku(b.fbBolge);}catch(e){v.hata=true;v.L=eski.L.filter(d=>d.zaman);}
     v.L=kuyruk().filter(k=>k.bolge===b.fbBolge).reverse().concat(v.L);}
   VD[vk(b)]=v;if(aktifBolge()!==b)return;vRozetYaz(b);if(sekme==='vadesi'&&!document.querySelector('.vk .form'))ciz();}
 function vKart({m,d}){return `<div class="vk${d.kir?' kir':''}"><div class="s"><span>${esc(m.ad)}</span><span>${tl(m.gecen)}</span></div><div class="a${d.kir?' kotu':''}">${esc(d.yazi)}</div>
-  ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-v="tahsil">Ödedi</button><button data-v="soz">Söz verdi</button><button data-v="sorun">Sorun var</button></div>`:''}</div>`;}
+  ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-v="tahsil">Ödeme alındı</button><button data-v="soz">Söz verdi</button><button data-v="sorun">Sorun var</button></div>`:''}</div>`;}
 function vadesiEkran(b){const v=VD[vk(b)];setTimeout(()=>vBagla(b),0);
   if(!b.cari)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
   if(!v||v.yuk)return '<div class="kart"><div class="bos">Yükleniyor…</div></div>';
@@ -310,16 +328,17 @@ function vadesiEkran(b){const v=VD[vk(b)];setTimeout(()=>vBagla(b),0);
    ${v.hata?'<div class="uyari">Dönüşler okunamadı (internet?). Daha önce işaretlenen cariler de listede görünebilir.</div>':''}</div>
   ${is.length?is.map(vKart).join(''):'<div class="kart"><div class="bos">Aranacak cari kalmadı.</div></div>'}
   ${bekle.length?`<details id="vTakip"><summary style="padding:8px 4px 12px;font-weight:600;color:var(--gri);cursor:pointer">Takipte olanlar (${bekle.length})</summary>${bekle.map(vKart).join('')}</details>`:''}`;}
-function vBagla(b){document.querySelectorAll('.vk .dbtn button').forEach(btn=>btn.onclick=()=>{const box=btn.parentElement,k=btn.dataset.v,acik=btn.classList.contains('on');
+function vBagla(b){document.querySelectorAll('.vk .dbtn button').forEach(btn=>btn.onclick=()=>{const box=btn.parentElement,k=btn.dataset.v,acik=btn.classList.contains('on'),mus=b.cari.musteri.find(m=>m.kod===box.dataset.kod);
   document.querySelectorAll('.vk .form').forEach(f=>f.remove());document.querySelectorAll('.vk .on').forEach(x=>x.classList.remove('on'));if(acik)return;
   btn.classList.add('on');const f=document.createElement('div');f.className='form';f.style.padding='4px 0 0';const n=new Date(),bugun=gunYaz(n).replace(/(....)(..)(..)/,'$1-$2-$3');
-  f.innerHTML=(k==='soz'?`<label style="font-size:12.5px;color:var(--gri)">Ödeme günü<input type="date" name="t" min="${bugun}"></label>`:'')+(k==='sorun'?'<textarea name="n" rows="2" maxlength="400" placeholder="Sorun ne? Kısaca yazın"></textarea>':'')+'<button>Kaydet</button> <span class="dur" style="font-size:12.5px;color:var(--kirmizi)"></span>';
-  box.after(f);const dur=f.querySelector('.dur'),kay=f.querySelector('button');
+  f.innerHTML=(k==='soz'?`<label style="font-size:12.5px;color:var(--gri)">Ödeme günü<input type="date" name="t" min="${bugun}"></label>`:'')+(k==='sorun'?'<textarea name="n" rows="2" maxlength="400" placeholder="Sorun ne? Kısaca yazın"></textarea>':'')+(k==='tahsil'?alinanForm(mus):'')+'<button>Kaydet</button> <span class="dur" style="font-size:12.5px;color:var(--kirmizi)"></span>';
+  box.after(f);if(k==='tahsil')alinanBagla(f,mus);const dur=f.querySelector('.dur'),kay=f.querySelector('button');
   kay.onclick=async()=>{const t=f.querySelector('[name=t]'),a=f.querySelector('[name=n]');
     if(t&&!t.value){dur.textContent='Ödeme gününü seçin';return;}if(t&&t.value<bugun){dur.textContent='Geçmiş bir gün seçilemez';return;}
     if(a&&!a.value.trim()){dur.textContent='Sorunu kısaca yazın';return;}
+    const al=k==='tahsil'?alinanSec(f):null;if(al&&al.hata){dur.textContent=al.hata;return;}
     kay.disabled=true;dur.style.color='var(--gri)';dur.textContent='Kaydediliyor…';
-    const kayit={bolge:b.fbBolge,kod:box.dataset.kod,ad:box.dataset.ad,durum:k==='sorun'?'not':k,sozTarih:t?t.value:'',not:a?SORUN+a.value.trim():'',kim:b.temsilci,yerel:new Date().toISOString()};
+    const kayit={bolge:b.fbBolge,kod:box.dataset.kod,ad:box.dataset.ad,durum:k==='sorun'?'not':k,sozTarih:t?t.value:'',not:al?al.not:a?SORUN+a.value.trim():'',kim:b.temsilci,yerel:new Date().toISOString()};
     let bekliyor=false;try{await fbYaz(kayit);}catch(e){bekliyor=true;const q=kuyruk();q.push(kayit);kuyrukYaz(q);}
     VD[vk(b)].L.unshift(kayit);
     if(bekliyor){dur.textContent='Gönderilemedi: telefonda saklandı, bağlantı gelince gönderilecek';await new Promise(r=>setTimeout(r,1800));}
@@ -327,7 +346,7 @@ function vBagla(b){document.querySelectorAll('.vk .dbtn button').forEach(btn=>bt
 
 // ---------- Firebase (cari dönüşleri) ----------
 const FB={tok:null,exp:0};
-const DURUM={tahsil:'✅ Tahsil edildi',soz:'📅 Ödeme sözü',not:'📝 Not'};
+const DURUM={tahsil:'✅ Ödeme alındı',soz:'📅 Ödeme sözü',not:'📝 Not'};
 async function fbToken(){if(FB.tok&&Date.now()<FB.exp)return FB.tok;const f=V.fb;
   const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+f.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.email,password:f.sifre,returnSecureToken:true})});
   const j=await r.json();if(!r.ok)throw new Error('giriş');FB.tok=j.idToken;FB.exp=Date.now()+(+j.expiresIn-120)*1000;return FB.tok;}
@@ -354,14 +373,15 @@ const zf=z=>{if(!z)return 'gönderilmeyi bekliyor';const d=new Date(z);return d.
 const dSatir=(d,ad)=>`<div class="d"><b>${DURUM[d.durum]||esc(d.durum)}</b>${d.sozTarih?' · söz: '+esc(d.sozTarih.split('-').reverse().join('.')):''} <small style="color:var(--gri)">· ${zf(d.zaman)}${ad?' · '+esc(ad):''}</small>${d.not?`<div>${esc(d.not)}</div>`:''}</div>`;
 const fbBolgeAd=k=>{const b=Object.values(V.bolgeler||{}).find(x=>x.fbBolge===k);return b?b.temsilci:k;};
 async function donusBagla(b){
-  document.querySelectorAll('.dbtn button').forEach(btn=>btn.onclick=ev=>{ev.stopPropagation();const box=btn.parentElement,d=btn.dataset.d;
+  document.querySelectorAll('.dbtn button').forEach(btn=>btn.onclick=ev=>{ev.stopPropagation();const box=btn.parentElement,d=btn.dataset.d,mus=b.cari.musteri.find(m=>m.kod===box.dataset.kod);
     box.nextElementSibling&&box.nextElementSibling.classList.contains('form')&&box.nextElementSibling.remove();
     const f=document.createElement('div');f.className='form';
-    f.innerHTML=(d==='soz'?'<input type="date" name="t">':'')+(d!=='tahsil'?'<textarea name="n" rows="2" placeholder="Not (isteğe bağlı)"></textarea>':'<textarea name="n" rows="1" placeholder="Not (tutar, şekil vb. isteğe bağlı)"></textarea>')+'<button>Kaydet</button> <span class="dur" style="font-size:12.5px;color:var(--gri)"></span>';
-    box.after(f);
+    f.innerHTML=(d==='soz'?'<input type="date" name="t">':'')+(d==='tahsil'?alinanForm(mus):'')+'<textarea name="n" rows="'+(d==='tahsil'?1:2)+'" placeholder="Not (isteğe bağlı)"></textarea>'+'<button>Kaydet</button> <span class="dur" style="font-size:12.5px;color:var(--gri)"></span>';
+    box.after(f);if(d==='tahsil')alinanBagla(f,mus);
     f.querySelector('button').onclick=async()=>{const t=f.querySelector('[name=t]'),n=f.querySelector('[name=n]');
       if(d==='soz'&&!t.value){f.querySelector('.dur').textContent='Söz tarihini seçin';return;}
-      const kayit={bolge:b.fbBolge,kod:box.dataset.kod,ad:box.dataset.ad,durum:d,sozTarih:t?t.value:'',not:(n?n.value:'').slice(0,480),kim:b.temsilci,yerel:new Date().toISOString()};
+      const al=d==='tahsil'?alinanSec(f):null;if(al&&al.hata){f.querySelector('.dur').textContent=al.hata;return;}
+      const kayit={bolge:b.fbBolge,kod:box.dataset.kod,ad:box.dataset.ad,durum:d,sozTarih:t?t.value:'',not:((al?al.not+(n.value.trim()?' · ':''):'')+(n?n.value.trim():'')).slice(0,480),kim:b.temsilci,yerel:new Date().toISOString()};
       f.querySelector('.dur').textContent='Kaydediliyor…';
       try{await fbYaz(kayit);f.querySelector('.dur').textContent='Kaydedildi ✓';}
       catch(e){const k=kuyruk();k.push(kayit);kuyrukYaz(k);f.querySelector('.dur').textContent='İnternet yok: kaydedildi, bağlantı gelince gönderilecek';}
