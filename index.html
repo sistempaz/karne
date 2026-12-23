@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Karne">
+<meta name="apple-mobile-web-app-title" content="Pusula">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="ikon-180.png">
 <link rel="icon" href="ikon-192.png">
-<title>Karne · Sistem Pazarlama</title>
+<title>Pusula · Sistem Pazarlama</title>
 <style>
 :root{--mavi:#0b5cab;--mavi2:#e8f0fa;--yazi:#1c2733;--gri:#6b7785;--cizgi:#e3e7ec;--zemin:#f4f6f9;--yesil:#1e8e4e;--kirmizi:#c8372d;--turuncu:#c77700}
 *{box-sizing:border-box}
@@ -87,7 +87,7 @@ svg text{font-size:9px;fill:var(--gri)}
 <div id="giris">
   <div class="kutu">
     <img src="ikon-192.png" alt="">
-    <h1>Satış Karnesi</h1>
+    <h1>Pusula</h1>
     <p>Sistem Pazarlama</p>
     <form id="f"><input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" autofocus><button>Giriş</button></form>
     <div class="hata" id="hata"></div>
@@ -182,7 +182,7 @@ function genelEkran(){const G=V.genel;
    <div class="not">Bugüne kadar olması gereken: %${Math.round(100*V.meta.gecenIs/V.meta.toplamIs)} (${V.meta.gecenIs}/${V.meta.toplamIs} iş günü). Yeşil: tempo önünde.</div></div>
   <div class="kart"><h2>Bölge bölge</h2><table><tr><th>Temsilci</th><th>Koli</th><th>Nokta</th><th>E+I litre</th><th>Yan ürün</th></tr>
    ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}"><td><b>${esc(b.temsilci)}</b><br><small style="color:var(--gri)">${esc(b.bolge)}</small></td><td>${fmt(b.koli)}<br>${yuz(b.koli,b.gyKoli)}</td><td>${fmt(b.nokta)}</td><td>${fmt(b.erikliLitre)}</td><td>${fmt(b.yanKoli)}</td></tr>`).join('')}</table>
-   <div class="not">Satıra dokunun, bölgenin karnesi açılır. Koli altındaki oran: geçen yıl aynı döneme göre. Müşteri, satışı en son hangi temsilcideyse orada sayılır.</div></div>
+   <div class="not">Satıra dokunun, bölgenin sayfası açılır. Koli altındaki oran: geçen yıl aynı döneme göre. Müşteri, satışı en son hangi temsilcideyse orada sayılır.</div></div>
   <div class="kart"><h2>Cari</h2><table><tr><th>Temsilci</th><th>60+ gün</th><th>Vadesi geçen</th><th>10 gün kalan</th><th>Açık</th></tr>
    ${G.bolgeler.map(b=>`<tr class="tik" data-k="${esc(b.kod)}" data-s="cari"><td>${esc(b.temsilci)}</td><td style="color:#7a0c0c;font-weight:700">${tl(b.cariBatak)}</td><td class="kotu">${tl(b.cariGecen)}</td><td style="color:var(--turuncu)">${tl(b.cariYaklasan)}</td><td>${tl(b.cariAcik)}</td></tr>`).join('')}
    ${G.cariDiger?`<tr><td>Diğer (temsilcisiz)</td><td style="color:#7a0c0c;font-weight:700">${tl(G.cariDiger.batak)}</td><td class="kotu">${tl(G.cariDiger.gecen)}</td><td style="color:var(--turuncu)">${tl(G.cariDiger.yaklasan)}</td><td>${tl(G.cariDiger.acik)}</td></tr>`:''}
