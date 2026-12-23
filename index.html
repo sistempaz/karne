@@ -120,14 +120,14 @@ async function yukle(pw){const ad=await dosyaAdi(pw);let r;
   else{const c=await caches.open('karne-veri');await c.put('d/'+ad,r.clone());}
   return coz(await r.json(),pw);}
 
-let V=null, sekme='ozet', secili=null;
+let V=null, sekme='ozet', secili=null, mAlt='almayan';
 $('#f').onsubmit=async e=>{e.preventDefault();const pw=$('#sifre').value.trim();if(!pw)return;$('#hata').textContent='Açılıyor…';
   try{V=await yukle(pw);try{localStorage.setItem('karne_pw',pw)}catch(_){}baslat();}catch(err){$('#hata').textContent=err.message||'Şifre hatalı';}};
 $('#cikis').onclick=()=>{try{localStorage.removeItem('karne_pw')}catch(_){}location.reload();};
 (async()=>{let pw=null;try{pw=localStorage.getItem('karne_pw')}catch(_){}if(pw){try{V=await yukle(pw);baslat();}catch(_){}}})();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 
-const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayan'],['kayip','🔄','Kayıp/Yeni'],['vadesi','⏰','Vadesi geçen'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
+const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['musteri','👥','Müşteri'],['vadesi','⏰','Vadesi geçen'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
 const tl=n=>fmt(n)+' ₺';
 const t8=t=>t?String(t).slice(6,8)+'.'+String(t).slice(4,6)+'.'+String(t).slice(0,4):'–';
 function baslat(){if(V.sog&&!window.sogHazir){addEventListener('sog',()=>baslat(),{once:true});return;}if(window.sogHazir===2&&V.tur!=='depo')delete V.sog;if(V.tur==='depo'){sDepoBaslat();return;}$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML=[['Cari',V.meta.cariZaman],['Satış',V.meta.olusturma||V.meta.veriTarihi]].filter(x=>x[1]).map(x=>x[0]+' '+esc(x[1])+' güncellendi').join('<br>');
@@ -145,7 +145,8 @@ function ciz(){const b=aktifBolge();
   $('#hAd').textContent=b.temsilci;$('#hBolge').textContent=b.bolge;
   $('#nav').innerHTML=SEKMELER.concat(V.sog?[['sog','🧊','Soğutucu']]:[]).map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}${k==='vadesi'?'<em id="vRozet" hidden></em>':''}</button>`).join('');vRozetYaz(b);if(!VD[vk(b)])vYukle(b);
   document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{sekme=x.dataset.k;ciz();scrollTo(0,0);if(sekme==='vadesi')vYukle(b);if(sekme==='sog')sYukle(true);});
-  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,vadesi:vadesiEkran,cari:cariEkran,kamp:kampEkran,sog:sogEkran}[sekme](b);
+  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,musteri:musteriEkran,almayan:almayanEkran,kayip:kayipEkran,vadesi:vadesiEkran,cari:cariEkran,kamp:kampEkran,sog:sogEkran}[sekme](b);
+  document.querySelectorAll('.malt button').forEach(x=>x.onclick=()=>{mAlt=x.dataset.m;ciz();});
   document.querySelectorAll('.mus.ac').forEach(m=>m.onclick=()=>{const d=m.nextElementSibling;d.hidden=!d.hidden;});}
 
 function kartlar(o){return `<div class="sayilar">
@@ -249,6 +250,8 @@ function cariListe(c,b){const ia=b&&window.iltHtml&&iltAcik();if(!c)return '<div
 function cariEkran(b){setTimeout(()=>{donusBagla(b);if(window.iltHtml)iltBagla(b);
     document.querySelectorAll('.cf button').forEach(x=>x.onclick=()=>{if(x.dataset.f)cariF=x.dataset.f;if(x.dataset.s)cariS=x.dataset.s;ciz();});
     const q=$('#cq');if(q){q.oninput=()=>{cariQ=q.value;const p=q.selectionStart;ciz();const n=$('#cq');n.focus();n.setSelectionRange(p,p);};}},0);return cariListe(b.cari,b)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
+function musteriEkran(b){const nA=b.almayanlar.length;
+  return `<div class="cf malt" style="margin-bottom:10px">${[['almayan',`📋 Almayanlar (${nA})`],['kayip','🔄 Kayıp / Yeni']].map(([k,a])=>`<button data-m="${k}" class="${k===mAlt?'on':''}" style="flex:1;padding:9px 10px;font-size:13.5px">${a}</button>`).join('')}</div>`+(mAlt==='kayip'?kayipEkran(b):almayanEkran(b));}
 function almayanEkran(b){const L=b.almayanlar;if(!L.length)return '<div class="kart"><div class="bos">Son 3 ayda alıp bu ay almayan müşteri yok 👏</div></div>';
   const gr={};L.forEach(m=>(gr[m.rut]=gr[m.rut]||[]).push(m));
   return `<div class="kart"><h2>Bu ay almayanlar (${L.length})</h2><div class="not" style="margin:-4px 0 10px">Son 3 ayda alıp bu ay henüz almayan müşteriler, rut gününe göre. Rut günü = en sık alım yaptığı gün. Kırmızı: cari borcu var.</div>

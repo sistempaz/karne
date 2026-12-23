@@ -1,5 +1,5 @@
 // Karne servis çalışanı: uygulama kabuğu önbellekte, veri ağdan (yoksa son kayıtlı veri)
-const KABUK = 'karne-kabuk-v12';
+const KABUK = 'karne-kabuk-v13';
 const DOSYALAR = ['./', 'index.html', 'iletisim.js', 'sogutucu.js', 'zxing.min.js', 'manifest.json', 'ikon-192.png', 'ikon-512.png', 'ikon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(KABUK).then(c => c.addAll(DOSYALAR))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
