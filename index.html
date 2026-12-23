@@ -172,6 +172,10 @@ const gyNot0='<div class="uyari">Geçen yıl kıyası ve aylık grafikler: önce
 function genelEkran(){const G=V.genel;
   return `<div class="kart"><h2>Genel toplam · ${esc(V.meta.ay)}</h2>${kartlar(G.ozet)}
    <div class="sayilar" style="margin-top:10px"><div class="sayi"><div class="e">Yan ürün koli</div><div class="d">${fmt(G.ozet.yanKoli)}</div></div><div class="sayi"><div class="e">Su (Çoban, Buzdağı, Saka)</div><div class="d">${fmt(G.ozet.suKoli)}</div></div></div></div>
+  ${G.ciro?`<div class="kart"><h2>Ciro · ${esc(V.meta.ay)} <small style="color:var(--gri);font-weight:400">(iskonto sonrası, KDV hariç · yalnız yönetici)</small></h2>
+   <div class="sayilar"><div class="sayi"><div class="e">Bu ay toplam ciro</div><div class="d">${tl(G.ciro.toplam)}</div></div></div>
+   <table style="margin-top:8px"><tr><th>Temsilci</th><th>Ciro</th><th>Pay</th></tr>${G.ciro.bolge.map(b=>`<tr><td>${esc(b.temsilci)}</td><td>${tl(b.ciro)}</td><td>%${G.ciro.toplam?Math.round(100*b.ciro/G.ciro.toplam):0}</td></tr>`).join('')}${G.ciro.diger?`<tr><td>Diğer</td><td>${tl(G.ciro.diger)}</td><td></td></tr>`:''}</table>
+   <table style="margin-top:8px"><tr><th>Ürün grubu</th><th>Ciro</th></tr>${G.ciro.grup.sort((a,b)=>b.ciro-a.ciro).map(g=>`<tr><td>${esc(g.ad)}</td><td>${tl(g.ciro)}</td></tr>`).join('')}</table></div>`:''}
   <div class="kart"><h2>Hedef gerçekleşme</h2><table><tr><th>Temsilci</th><th>ENW litre</th><th>FKNS</th><th>İçecek</th><th>Beyoğlu</th></tr>
    ${G.bolgeler.map(b=>{const t=100*V.meta.gecenIs/V.meta.toplamIs,h=b.hedefYuzde||{},y=v=>v==null?'–':`<span class="${v>=t?'iyi':'kotu'}">%${v}</span>`;
      return `<tr class="tik" data-k="${esc(b.kod)}" data-s="hedef"><td>${esc(b.temsilci)}</td><td>${y(h['Erikli + Int.Brand (ENW)'])}</td><td>${y(h['Erikli + Int.Brand aktif müşteri (FKNS)'])}</td><td>${y(h['İçecek'])}</td><td>${y(h['Beyoğlu Gazozu'])}</td></tr>`}).join('')}</table>
