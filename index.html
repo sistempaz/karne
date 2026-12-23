@@ -136,7 +136,10 @@ function baslat(){$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').in
   ciz();}
 function aktifBolge(){return V.tur==='bolge'?V.bolge:(secili?V.bolgeler[secili]:null);}
 function ciz(){const b=aktifBolge();
-  if(V.tur==='yonetici'&&!b){$('#hAd').textContent=V.ad;$('#hBolge').textContent='Tüm bölgeler';$('#nav').innerHTML='';$('#icerik').innerHTML=genelEkran();donusGenel();
+  if(V.tur==='yonetici'&&!b){$('#hAd').textContent=V.ad;$('#hBolge').textContent='Tüm bölgeler';
+    $('#nav').innerHTML=[['ozet','📊','Genel'],['vadesi','⏰','Vadesi geçen']].map(([k,i,a])=>`<button data-g="${k}" class="${k===gSekme?'aktif':''}"><span>${i}</span>${a}</button>`).join('');
+    document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{gSekme=x.dataset.g;ciz();scrollTo(0,0);if(gSekme==='vadesi')gYukle();});
+    if(gSekme==='vadesi')$('#icerik').innerHTML=gVadesiEkran();else{$('#icerik').innerHTML=genelEkran();donusGenel();}
     document.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme=tr.dataset.s||'ozet';ciz();scrollTo(0,0);});return;}
   $('#hAd').textContent=b.temsilci;$('#hBolge').textContent=b.bolge;
   $('#nav').innerHTML=SEKMELER.map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}${k==='vadesi'?'<em id="vRozet" hidden></em>':''}</button>`).join('');vRozetYaz(b);if(!VD[vk(b)])vYukle(b);
@@ -262,19 +265,35 @@ const sorunMu=d=>d.durum==='not'&&d.not.startsWith(SORUN);
 // Bir carinin durumu. bekle:true ise listeden kalkar, takiptekilere geçer.
 function vDurum(m,L){const bugun=gunYaz(new Date());
   const d=L.find(x=>x.kod===m.kod&&(x.durum==='tahsil'||x.durum==='soz'||sorunMu(x)));
-  const normal={sira:2,yazi:m.maxGec+' gün gecikti'};if(!d)return normal;
+  const normal={tur:'yok',sira:2,yazi:m.maxGec+' gün gecikti'};if(!d)return normal;
   const g=gunYaz(new Date(d.zaman||d.yerel||Date.now())),yas=gunFark(g,bugun),odendi=String(m.sonTahsilat||'')>=g;
-  const kalan={sira:2,yazi:`${m.maxGec} gün gecikti · ${t8(m.sonTahsilat)} tahsilatından sonra kalan`};
+  const kalan={tur:'kalan',sira:2,yazi:`${m.maxGec} gün gecikti · ${t8(m.sonTahsilat)} tahsilatından sonra kalan`};
   if(d.durum==='tahsil'){if(odendi)return kalan;
-    return yas<V_GUN?{bekle:true,yazi:`Ödedi (${t8(g)}) · Prof'ta bekliyor`}:{sira:1,kir:true,yazi:`${t8(g)} günü "ödedi" denmiş, Prof'ta tahsilat yok · ${m.maxGec} gün gecikti`};}
+    return yas<V_GUN?{tur:'odedi',bekle:true,yazi:`Ödedi (${t8(g)}) · Prof'ta bekliyor`}:{tur:'odedi',sira:1,kir:true,yazi:`${t8(g)} günü "ödedi" denmiş, Prof'ta tahsilat yok · ${m.maxGec} gün gecikti`};}
   if(d.durum==='soz'){const s=d.sozTarih.replace(/-/g,'');
-    if(s>bugun)return {bekle:true,yazi:'Söz: '+t8(s)};if(odendi)return kalan;
-    return s===bugun?{sira:1,yazi:`Söz günü bugün · ${m.maxGec} gün gecikti`}:{sira:0,kir:true,yazi:`Sözü geçti: ${t8(s)} · ${m.maxGec} gün gecikti`};}
-  return yas<V_GUN?{bekle:true,yazi:`Sorun var (${t8(g)}): ${d.not.slice(SORUN.length)}`}:{sira:2,yazi:`${m.maxGec} gün gecikti · sorun: ${d.not.slice(SORUN.length)}`};}
+    if(s>bugun)return {tur:'soz',bekle:true,yazi:'Söz: '+t8(s)};if(odendi)return kalan;
+    return s===bugun?{tur:'soz',sira:1,yazi:`Söz günü bugün · ${m.maxGec} gün gecikti`}:{tur:'sozgecti',sira:0,kir:true,yazi:`Sözü geçti: ${t8(s)} · ${m.maxGec} gün gecikti`};}
+  return yas<V_GUN?{tur:'sorun',bekle:true,yazi:`Sorun var (${t8(g)}): ${d.not.slice(SORUN.length)}`}:{tur:'sorun',sira:2,yazi:`${m.maxGec} gün gecikti · sorun: ${d.not.slice(SORUN.length)}`};}
 function vListe(b){const L=(VD[vk(b)]&&VD[vk(b)].L)||[];
   const H=((b.cari&&b.cari.musteri)||[]).filter(m=>m.gecen>=V_ALT).map(m=>({m,d:vDurum(m,L)}));
   return {hepsi:H,is:H.filter(x=>!x.d.bekle).sort((x,y)=>x.d.sira-y.d.sira||y.m.maxGec-x.m.maxGec||y.m.gecen-x.m.gecen),
     bekle:H.filter(x=>x.d.bekle).sort((x,y)=>y.m.gecen-x.m.gecen)};}
+// Yönetici: tüm bölgelerin takip özeti
+let gSekme='ozet', gHazir=false;
+async function gYukle(){await Promise.all(Object.values(V.bolgeler).map(vYukle));gHazir=true;if(!aktifBolge()&&gSekme==='vadesi'){const a=[...document.querySelectorAll('details[data-a][open]')].map(x=>x.dataset.a);ciz();a.forEach(k=>{const e=document.querySelector(`details[data-a="${k}"]`);if(e)e.open=true;});}}
+function gVadesiEkran(){if(!gHazir)return '<div class="kart"><div class="bos">Yükleniyor…</div></div>';
+  const B=Object.values(V.bolgeler).filter(b=>b.cari).map(b=>({b,v:vListe(b)})),H=B.flatMap(({b,v})=>v.hepsi.map(x=>({...x,b}))),top=a=>a.reduce((t,x)=>t+x.m.gecen,0);
+  const okunmayan=B.filter(({b})=>VD[vk(b)]&&VD[vk(b)].hata).map(({b})=>b.temsilci),asof=(B[0]&&B[0].b.cari.asof)||'–';
+  const al=(...t)=>H.filter(x=>t.includes(x.d.tur)).sort((x,y)=>y.m.gecen-x.m.gecen);
+  const liste=(k,ad,L,renk)=>`<details class="kart" data-a="${k}"><summary style="cursor:pointer;font-weight:700${renk&&L.length?';color:var(--kirmizi)':''}">${ad} (${L.length})<span style="float:right">${tl(top(L))}</span></summary>${L.length?L.map(({m,d,b})=>`<div class="mus"><span>${esc(m.ad)}<br><small style="white-space:normal">${esc(b.temsilci)} · ${esc(d.yazi)}</small></span><b style="white-space:nowrap">${tl(m.gecen)}</b></div>`).join(''):'<div class="bos">Yok</div>'}</details>`;
+  const kal=H.filter(x=>!x.d.bekle);
+  return `<div class="kart"><h2>Vadesi geçen takibi</h2><div class="sayilar"><div class="sayi" style="background:#fdecea"><div class="e">Vadesi geçen</div><div class="d kotu">${tl(top(H))}</div><div class="k">${H.length} cari</div></div>
+    <div class="sayi"><div class="e">Aranacak</div><div class="d">${tl(top(kal))}</div><div class="k">${kal.length} cari · tamam ${H.length-kal.length}</div></div></div>
+    <div class="not">Cari verisi: ${esc(asof)} · ${V_ALT} ₺ altı ve temsilcisiz cariler dahil değil</div>${okunmayan.length?`<div class="uyari">Dönüşler okunamadı: ${esc(okunmayan.join(', '))}</div>`:''}</div>
+  <div class="kart"><h2>Temsilci temsilci</h2><table><tr><th>Temsilci</th><th>Vadesi geçen</th><th>Kalan</th><th>Tamam</th><th>Sözü geçti</th></tr>
+    ${B.slice().sort((x,y)=>top(y.v.hepsi)-top(x.v.hepsi)).map(({b,v})=>{const s=v.hepsi.filter(x=>x.d.tur==='sozgecti').length;return `<tr class="tik" data-k="${esc(b.kod)}" data-s="vadesi"><td>${esc(b.temsilci)}</td><td>${tl(top(v.hepsi))}</td><td>${v.is.length}</td><td class="iyi">${v.bekle.length}</td><td class="${s?'kotu':''}">${s}</td></tr>`;}).join('')}
+    <tr class="ana"><td>Toplam</td><td>${tl(top(H))}</td><td>${kal.length}</td><td>${H.length-kal.length}</td><td>${al('sozgecti').length}</td></tr></table><div class="not">Temsilciye dokunun, kendi listesi açılır.</div></div>
+  ${liste('soz','Sözünü tutmayanlar',al('sozgecti'),1)}${liste('yok','Dönüş yapılmayanlar',al('yok'))}${liste('sorun','Sorunlu olanlar',al('sorun'))}${liste('odedi',"Ödedi denen, Prof'ta görünmeyen",al('odedi'))}${liste('bekle','Söz günü bekleyenler',al('soz'))}${liste('kalan','Kısmi ödeme, kalanı duran',al('kalan'))}`;}
 function vRozetYaz(b){const e=$('#vRozet');if(!e)return;const v=VD[vk(b)],n=v?vListe(b).is.length:0;e.textContent=n;e.hidden=!n;}
 async function vYukle(b){const eski=VD[vk(b)]||(VD[vk(b)]={L:[],yuk:true}),v={L:[]};
   if(V.fb){try{await kuyrukGonder();v.L=await fbOku(b.fbBolge);}catch(e){v.hata=true;v.L=eski.L.filter(d=>d.zaman);}
@@ -321,8 +340,9 @@ async function fbYaz(d){const t=await fbToken();const id=Date.now().toString(36)
 async function fbOku(bolge){const t=await fbToken();
   const q={structuredQuery:{from:[{collectionId:'donus'}],limit:1000}};
   if(bolge)q.structuredQuery.where={fieldFilter:{field:{fieldPath:'bolge'},op:'EQUAL',value:{stringValue:bolge}}};
-  const r=await fetch(fsUrl()+':runQuery',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(q)});
-  if(!r.ok)throw new Error('okunamadı');const j=await r.json();
+  let j=[];for(let n=0;;n+=1000){if(n)q.structuredQuery.offset=n;
+    const r=await fetch(fsUrl()+':runQuery',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(q)});
+    if(!r.ok)throw new Error('okunamadı');const p=(await r.json()).filter(x=>x.document);j=j.concat(p);if(p.length<1000)break;}
   return j.filter(x=>x.document).map(x=>{const f=x.document.fields,g=k=>f[k]?(f[k].stringValue??f[k].timestampValue):'';return {bolge:g('bolge'),kod:g('kod'),ad:g('ad'),durum:g('durum'),sozTarih:g('sozTarih'),not:g('not'),kim:g('kim'),zaman:g('zaman')};}).sort((a,b)=>b.zaman.localeCompare(a.zaman));}
 // çevrimdışı kuyruk
 const kuyruk=()=>{try{return JSON.parse(localStorage.getItem('karne_kuyruk')||'[]')}catch(_){return[]}};
