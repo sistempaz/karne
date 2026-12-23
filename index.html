@@ -130,7 +130,7 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['almayan','📋','Almayan'],['kayip','🔄','Kayıp/Yeni'],['vadesi','⏰','Vadesi geçen'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
 const tl=n=>fmt(n)+' ₺';
 const t8=t=>t?String(t).slice(6,8)+'.'+String(t).slice(4,6)+'.'+String(t).slice(0,4):'–';
-function baslat(){$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML='Veri: '+esc(V.meta.veriTarihi)+'<br>'+esc(V.meta.ay);
+function baslat(){if(V.sog&&!window.sogHazir){addEventListener('sog',()=>baslat(),{once:true});return;}if(window.sogHazir===2&&V.tur!=='depo')delete V.sog;if(V.tur==='depo'){sDepoBaslat();return;}$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').innerHTML='Veri: '+esc(V.meta.veriTarihi)+'<br>'+esc(V.meta.ay);
   if(V.tur==='yonetici'){const s=$('#secim');s.hidden=false;
     s.innerHTML='<option value="">Genel toplam</option>'+Object.values(V.bolgeler).map(b=>`<option value="${esc(b.kod)}">${esc(b.temsilci)} · ${esc(b.bolge)}</option>`).join('');
     s.onchange=()=>{secili=s.value||null;sekme='ozet';ciz();};}
@@ -138,14 +138,14 @@ function baslat(){$('#giris').hidden=true;$('#uyg').hidden=false;$('#hTarih').in
 function aktifBolge(){return V.tur==='bolge'?V.bolge:(secili?V.bolgeler[secili]:null);}
 function ciz(){const b=aktifBolge();
   if(V.tur==='yonetici'&&!b){$('#hAd').textContent=V.ad;$('#hBolge').textContent='Tüm bölgeler';
-    $('#nav').innerHTML=[['ozet','📊','Genel'],['vadesi','⏰','Vadesi geçen']].map(([k,i,a])=>`<button data-g="${k}" class="${k===gSekme?'aktif':''}"><span>${i}</span>${a}</button>`).join('');
-    document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{gSekme=x.dataset.g;ciz();scrollTo(0,0);if(gSekme==='vadesi')gYukle();});
-    if(gSekme==='vadesi')$('#icerik').innerHTML=gVadesiEkran();else{$('#icerik').innerHTML=genelEkran();donusGenel();}
+    $('#nav').innerHTML=[['ozet','📊','Genel'],['vadesi','⏰','Vadesi geçen'],...(V.sog?[['sog','🧊','Soğutucu'],['onay','✅','Onay']]:[])].map(([k,i,a])=>`<button data-g="${k}" class="${k===gSekme?'aktif':''}"><span>${i}</span>${a}${k==='onay'?'<em id="sRozet" hidden></em>':''}</button>`).join('');
+    document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{gSekme=x.dataset.g;ciz();scrollTo(0,0);if(gSekme==='vadesi')gYukle();if(V.sog&&['sog','onay'].includes(gSekme))sYukle(true);});if(V.sog){sRozet();if(!SG.T||SG.anahtar!=='*')sYukle();}
+    if(gSekme==='vadesi')$('#icerik').innerHTML=gVadesiEkran();else if(gSekme==='sog')$('#icerik').innerHTML=sogEkran(null);else if(gSekme==='onay')$('#icerik').innerHTML=sOnayEkran();else{$('#icerik').innerHTML=genelEkran();donusGenel();}
     document.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme=tr.dataset.s||'ozet';ciz();scrollTo(0,0);});return;}
   $('#hAd').textContent=b.temsilci;$('#hBolge').textContent=b.bolge;
-  $('#nav').innerHTML=SEKMELER.map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}${k==='vadesi'?'<em id="vRozet" hidden></em>':''}</button>`).join('');vRozetYaz(b);if(!VD[vk(b)])vYukle(b);
-  document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{sekme=x.dataset.k;ciz();scrollTo(0,0);if(sekme==='vadesi')vYukle(b);});
-  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,vadesi:vadesiEkran,cari:cariEkran,kamp:kampEkran}[sekme](b);
+  $('#nav').innerHTML=SEKMELER.concat(V.sog?[['sog','🧊','Soğutucu']]:[]).map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}${k==='vadesi'?'<em id="vRozet" hidden></em>':''}</button>`).join('');vRozetYaz(b);if(!VD[vk(b)])vYukle(b);
+  document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{sekme=x.dataset.k;ciz();scrollTo(0,0);if(sekme==='vadesi')vYukle(b);if(sekme==='sog')sYukle(true);});
+  $('#icerik').innerHTML={ozet:ozetEkran,hedef:hedefEkran,almayan:almayanEkran,kayip:kayipEkran,vadesi:vadesiEkran,cari:cariEkran,kamp:kampEkran,sog:sogEkran}[sekme](b);
   document.querySelectorAll('.mus.ac').forEach(m=>m.onclick=()=>{const d=m.nextElementSibling;d.hidden=!d.hidden;});}
 
 function kartlar(o){return `<div class="sayilar">
@@ -402,5 +402,6 @@ async function donusGenel(){const h=$('#donusGenel');if(!h)return;if(!V.fb){h.in
   try{const L=await fbOku(null);h.innerHTML=L.length?L.slice(0,40).map(d=>dSatir(d,fbBolgeAd(d.bolge)+' · '+d.ad)).join(''):'<div class="bos">Henüz dönüş yok.</div>';}
   catch(e){h.innerHTML='<div class="bos">Dönüşler okunamadı (internet?).</div>';}}
 </script>
+<script src="sogutucu.js" onload="window.sogHazir=1;dispatchEvent(new Event('sog'))" onerror="window.sogHazir=2;dispatchEvent(new Event('sog'))"></script>
 </body>
 </html>
