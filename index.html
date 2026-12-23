@@ -224,10 +224,10 @@ function cariDurum(m){if(m.durum==='gecen')return `<b class="kotu">${tl(m.gecen)
   if(m.durum==='yaklasan')return `<b style="color:var(--turuncu)">${tl(m.yaklasan)}</b><br><small style="color:var(--turuncu)">vadeye ${m.minKalan} gün</small>`;
   return `<b>${tl(m.acik)}</b><br><small class="iyi">vade içinde</small>`;}
 function fatDurum(f){return f.gec>60?`<b class="kotu">${f.gec} gün geçti</b> <span class="batak">60+ gün</span>`:f.gec>0?`<b class="kotu">${f.gec} gün geçti</b>`:(-f.gec<=10?`<b style="color:var(--turuncu)">vadeye ${-f.gec} gün</b>`:`<span class="iyi">vadeye ${-f.gec} gün</span>`);}
-function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
-  const say={tum:c.musteri.length,batak:c.batakMus,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus};
+function cariListe(c,b){const ia=b&&window.iltHtml&&iltAcik();if(!c)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
+  const say={tum:c.musteri.length,batak:c.batakMus,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus,ilt:ia?c.musteri.filter(m=>iltEksik(m,b.fbBolge)).length:0};if(cariF==='ilt'&&!ia)cariF='tum';
   const q=cariQ.toLocaleLowerCase('tr');
-  const L=c.musteri.filter(m=>(cariF==='tum'||(cariF==='batak'?m.batak>=1:m.durum===cariF))&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
+  const L=c.musteri.filter(m=>(cariF==='tum'||(cariF==='batak'?m.batak>=1:cariF==='ilt'?iltEksik(m,b.fbBolge):m.durum===cariF))&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
   if(cariS==='vade')L.sort((a,b)=>vadeAnahtar(b)-vadeAnahtar(a));
   else if(cariS==='tl')L.sort((a,b)=>(b.gecen-a.gecen)||(b.acik-a.acik));
   return `<div class="kart"><h2>Cari · ${esc(c.asof)} itibarıyla</h2><div class="sayilar">
@@ -236,18 +236,18 @@ function cariListe(c){if(!c)return '<div class="kart"><div class="bos">Cari veri
    <div class="sayi" style="background:#7a0c0c;color:#fff"><div class="e" style="color:#fbd5d2">60 gün üstü geciken</div><div class="d">${tl(c.batak)}</div><div class="k" style="color:#fbd5d2">${c.batakMus} müşteri</div></div>
    <div class="sayi"><div class="e">Toplam açık</div><div class="d">${tl(c.acik)}</div><div class="k">${c.musteri.length} müşteri (10 ₺ üstü)</div></div></div>
    <div class="not">Vade ${c.vade} gün. Tahsilatlar en eski faturadan düşülür (Pusula hesabı). Günler ${esc(c.asof)} tarihine göre.</div></div>
-   <div class="kart"><div class="cf">${CF.map(([k,a])=>`<button data-f="${k}" class="${k===cariF?'on':''}">${a} (${say[k]})</button>`).join('')}</div>
+   <div class="kart"><div class="cf">${CF.concat(ia?[['ilt','Cep no eksik']]:[]).map(([k,a])=>`<button data-f="${k}" class="${k===cariF?'on':''}">${a} (${say[k]})</button>`).join('')}</div>
    <div class="cf" style="margin-top:8px"><span style="font-size:12.5px;color:var(--gri);align-self:center">Sırala:</span>${CS.map(([k,a])=>`<button data-s="${k}" class="${k===cariS?'on':''}">${a}</button>`).join('')}</div>
    <input id="cq" placeholder="Müşteri ara" value="${esc(cariQ)}" style="width:100%;padding:9px;border:1px solid var(--cizgi);border-radius:8px;margin:8px 0 4px;font-size:15px">
    ${L.length?L.map(m=>`<div class="mus ac" style="cursor:pointer"><span>${esc(m.ad)}<br><small>son tahsilat ${t8(m.sonTahsilat)}</small></span><span style="text-align:right;white-space:nowrap">${cariDurum(m)}</span></div>
      <div hidden style="background:var(--zemin);border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:12.5px">
       <div style="display:flex;justify-content:space-between;padding:2px 0 6px;font-weight:600"><span>Açık bakiye</span><span>${tl(m.acik)}</span></div>
       ${m.fat.map(f=>`<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-top:1px solid var(--cizgi)"><span>${t8(f.t)} · ${esc(f.no)}<br><small style="color:var(--gri)">vade ${t8(f.vade)}</small></span><span style="text-align:right">${tl(f.v)}<br>${fatDurum(f)}</span></div>`).join('')}
-      <div class="dl" data-kod="${esc(m.kod)}"></div>
+      ${ia?iltHtml(m,b):''}<div class="dl" data-kod="${esc(m.kod)}"></div>
       ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-d="tahsil">✅ Ödeme alındı</button><button data-d="soz">📅 Ödeme sözü</button><button data-d="not">📝 Not</button></div>`:''}</div>`).join(''):'<div class="bos">Bu süzgeçte müşteri yok.</div>'}</div>`;}
-function cariEkran(b){setTimeout(()=>{donusBagla(b);
+function cariEkran(b){setTimeout(()=>{donusBagla(b);if(window.iltHtml)iltBagla(b);
     document.querySelectorAll('.cf button').forEach(x=>x.onclick=()=>{if(x.dataset.f)cariF=x.dataset.f;if(x.dataset.s)cariS=x.dataset.s;ciz();});
-    const q=$('#cq');if(q){q.oninput=()=>{cariQ=q.value;const p=q.selectionStart;ciz();const n=$('#cq');n.focus();n.setSelectionRange(p,p);};}},0);return cariListe(b.cari)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
+    const q=$('#cq');if(q){q.oninput=()=>{cariQ=q.value;const p=q.selectionStart;ciz();const n=$('#cq');n.focus();n.setSelectionRange(p,p);};}},0);return cariListe(b.cari,b)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
 function almayanEkran(b){const L=b.almayanlar;if(!L.length)return '<div class="kart"><div class="bos">Son 3 ayda alıp bu ay almayan müşteri yok 👏</div></div>';
   const gr={};L.forEach(m=>(gr[m.rut]=gr[m.rut]||[]).push(m));
   return `<div class="kart"><h2>Bu ay almayanlar (${L.length})</h2><div class="not" style="margin:-4px 0 10px">Son 3 ayda alıp bu ay henüz almayan müşteriler, rut gününe göre. Rut günü = en sık alım yaptığı gün. Kırmızı: cari borcu var.</div>
@@ -402,6 +402,7 @@ async function donusGenel(){const h=$('#donusGenel');if(!h)return;if(!V.fb){h.in
   try{const L=await fbOku(null);h.innerHTML=L.length?L.slice(0,40).map(d=>dSatir(d,fbBolgeAd(d.bolge)+' · '+d.ad)).join(''):'<div class="bos">Henüz dönüş yok.</div>';}
   catch(e){h.innerHTML='<div class="bos">Dönüşler okunamadı (internet?).</div>';}}
 </script>
+<script src="iletisim.js"></script>
 <script src="sogutucu.js" onload="window.sogHazir=1;dispatchEvent(new Event('sog'))" onerror="window.sogHazir=2;dispatchEvent(new Event('sog'))"></script>
 </body>
 </html>
