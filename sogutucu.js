@@ -184,7 +184,7 @@ function sOzetCiz(){const k=$('#sogOzet');if(!k)return;if(!SG.L||SG.anahtar!=='*
   k.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme='sog';ciz();scrollTo(0,0);});
   k.querySelectorAll('[data-sg]').forEach(x=>x.onclick=()=>{gSekme=x.dataset.sg;ciz();scrollTo(0,0);});}
 function sCizGerek(){if(V.tur==='depo')return sDepoCiz();sOzetCiz();const b=aktifBolge();if(b?sekme==='sog':['sog','onay'].includes(gSekme)){const y=scrollY,o=document.activeElement&&document.activeElement.id==='sq';ciz();if(o){const q=$('#sq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}scrollTo(0,y);}}
-function sRozet(){const e=$('#sRozet');if(!e||!SG.T||SG.anahtar!=='*')return;const n=SG.T.filter(t=>t.sonuc==='bekliyor').length;e.textContent=n;e.hidden=!n;}
+function sRozet(){const e=$('#sRozet');if(!e||!SG.T||SG.anahtar!=='*')return;const n=SG.T.filter(t=>t.sonuc==='bekliyor').length+(window.vtOnayEkran&&VT.anahtar==='*'?vtBekleyen().length:0);e.textContent=n;e.hidden=!n;}
 const sBekle=()=>SG.hata?`<div class="kart"><div class="bos">${esc(SG.hata)}</div></div>`:'<div class="kart"><div class="bos">Yükleniyor…</div></div>';
 const sAcik=d=>(SG.T||[]).find(t=>t.sonuc==='bekliyor'&&(t.barkod===d.barkod||t.yeniBarkod===d.barkod));
 const sSay=(e,d,k,c)=>`<div class="sayi"><div class="e">${e}</div><div class="d ${c||''}">${fmt(d)}</div>${k?`<div class="k">${k}</div>`:''}</div>`;

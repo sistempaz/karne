@@ -139,8 +139,8 @@ function aktifBolge(){return V.tur==='bolge'?V.bolge:(secili?V.bolgeler[secili]:
 function ciz(){const b=aktifBolge();
   if(V.tur==='yonetici'&&!b){$('#hAd').textContent=V.ad;$('#hBolge').textContent='Tüm bölgeler';
     $('#nav').innerHTML=[['ozet','📊','Genel'],['vadesi','⏰','Vadesi geçen'],...(V.sog?[['sog','🧊','Soğutucu'],['onay','✅','Onay']]:[])].map(([k,i,a])=>`<button data-g="${k}" class="${k===gSekme?'aktif':''}"><span>${i}</span>${a}${k==='onay'?'<em id="sRozet" hidden></em>':''}</button>`).join('');
-    document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{gSekme=x.dataset.g;ciz();scrollTo(0,0);if(gSekme==='vadesi')gYukle();if(V.sog&&['sog','onay'].includes(gSekme))sYukle(true);});if(V.sog){sRozet();if(!SG.T||SG.anahtar!=='*')sYukle();}
-    if(gSekme==='vadesi')$('#icerik').innerHTML=gVadesiEkran();else if(gSekme==='sog')$('#icerik').innerHTML=sogEkran(null);else if(gSekme==='onay')$('#icerik').innerHTML=sOnayEkran();else{$('#icerik').innerHTML=genelEkran();donusGenel();if(V.sog)sOzetCiz();}
+    document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{gSekme=x.dataset.g;ciz();scrollTo(0,0);if(gSekme==='vadesi')gYukle();if(V.sog&&['sog','onay'].includes(gSekme))sYukle(true);});if(V.sog){sRozet();if(!SG.T||SG.anahtar!=='*')sYukle();}if(window.vtYukle)vtYukle();
+    if(gSekme==='vadesi')$('#icerik').innerHTML=gVadesiEkran();else if(gSekme==='sog')$('#icerik').innerHTML=sogEkran(null);else if(gSekme==='onay')$('#icerik').innerHTML=window.vtOnayEkran&&vtAcik()?vtOnayEkran():sOnayEkran();else{$('#icerik').innerHTML=genelEkran();donusGenel();if(V.sog)sOzetCiz();}
     document.querySelectorAll('tr.tik').forEach(tr=>tr.onclick=()=>{secili=tr.dataset.k;$('#secim').value=secili;sekme=tr.dataset.s||'ozet';ciz();scrollTo(0,0);});return;}
   $('#hAd').textContent=b.temsilci;$('#hBolge').textContent=b.bolge;
   $('#nav').innerHTML=SEKMELER.concat(V.sog?[['sog','🧊','Soğutucu']]:[]).map(([k,i,a])=>`<button data-k="${k}" class="${k===sekme?'aktif':''}"><span>${i}</span>${a}${k==='vadesi'?'<em id="vRozet" hidden></em>':''}</button>`).join('');vRozetYaz(b);if(!VD[vk(b)])vYukle(b);
@@ -227,9 +227,9 @@ function cariDurum(m){if(m.durum==='gecen')return `<b class="kotu">${tl(m.gecen)
   return `<b>${tl(m.acik)}</b><br><small class="iyi">vade içinde</small>`;}
 function fatDurum(f){return f.gec>60?`<b class="kotu">${f.gec} gün geçti</b> <span class="batak">60+ gün</span>`:f.gec>0?`<b class="kotu">${f.gec} gün geçti</b>`:(-f.gec<=10?`<b style="color:var(--turuncu)">vadeye ${-f.gec} gün</b>`:`<span class="iyi">vadeye ${-f.gec} gün</span>`);}
 function cariListe(c,b){const ia=b&&window.iltHtml&&iltAcik();if(!c)return '<div class="kart"><div class="bos">Cari verisi yok.</div></div>';
-  const say={tum:c.musteri.length,batak:c.batakMus,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus,ilt:ia?c.musteri.filter(m=>iltEksik(m,b.fbBolge)).length:0};if(cariF==='ilt'&&!ia)cariF='tum';
+  const say={tum:c.musteri.length,batak:c.batakMus,gecen:c.gecenMus,yaklasan:c.yaklasanMus,icinde:c.icindeMus,ilt:ia?c.musteri.filter(m=>iltEksik(m,b.fbBolge)).length:0,vyok:V.vade?c.musteri.filter(m=>!m.vadeOn).length:0};if(cariF==='ilt'&&!ia)cariF='tum';
   const q=cariQ.toLocaleLowerCase('tr');
-  const L=c.musteri.filter(m=>(cariF==='tum'||(cariF==='batak'?m.batak>=1:cariF==='ilt'?iltEksik(m,b.fbBolge):m.durum===cariF))&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
+  const L=c.musteri.filter(m=>(cariF==='tum'||(cariF==='batak'?m.batak>=1:cariF==='ilt'?iltEksik(m,b.fbBolge):cariF==='vyok'?!m.vadeOn:m.durum===cariF))&&(!q||m.ad.toLocaleLowerCase('tr').includes(q)));
   if(cariS==='vade')L.sort((a,b)=>vadeAnahtar(b)-vadeAnahtar(a));
   else if(cariS==='tl')L.sort((a,b)=>(b.gecen-a.gecen)||(b.acik-a.acik));
   return `<div class="kart"><h2>Cari · ${esc(c.asof)} itibarıyla</h2><div class="sayilar">
@@ -237,17 +237,17 @@ function cariListe(c,b){const ia=b&&window.iltHtml&&iltAcik();if(!c)return '<div
    <div class="sayi" style="background:#fff4dc"><div class="e">Vadeye 10 gün kalan</div><div class="d" style="color:var(--turuncu)">${tl(c.yaklasan)}</div><div class="k">${c.yaklasanMus} müşteri</div></div>
    <div class="sayi" style="background:#7a0c0c;color:#fff"><div class="e" style="color:#fbd5d2">60 gün üstü geciken</div><div class="d">${tl(c.batak)}</div><div class="k" style="color:#fbd5d2">${c.batakMus} müşteri</div></div>
    <div class="sayi"><div class="e">Toplam açık</div><div class="d">${tl(c.acik)}</div><div class="k">${c.musteri.length} müşteri (10 ₺ üstü)</div></div></div>
-   <div class="not">Vade ${c.vade} gün. Tahsilatlar en eski faturadan düşülür (Pusula hesabı). Günler ${esc(c.asof)} tarihine göre.</div></div>
-   <div class="kart"><div class="cf">${CF.concat(ia?[['ilt','Cep no eksik']]:[]).map(([k,a])=>`<button data-f="${k}" class="${k===cariF?'on':''}">${a} (${say[k]})</button>`).join('')}</div>
+   <div class="not">${V.vade?`Vadesi onaylanan müşteri kendi vadesiyle, diğerleri ${c.vade} günle izlenir.`:`Vade ${c.vade} gün.`} Tahsilatlar en eski faturadan düşülür (Pusula hesabı). Günler ${esc(c.asof)} tarihine göre.</div></div>
+   <div class="kart"><div class="cf">${CF.concat(V.vade?[['vyok','Vadesi yazılmamış']]:[],ia?[['ilt','Cep no eksik']]:[]).map(([k,a])=>`<button data-f="${k}" class="${k===cariF?'on':''}">${a} (${say[k]})</button>`).join('')}</div>
    <div class="cf" style="margin-top:8px"><span style="font-size:12.5px;color:var(--gri);align-self:center">Sırala:</span>${CS.map(([k,a])=>`<button data-s="${k}" class="${k===cariS?'on':''}">${a}</button>`).join('')}</div>
    <input id="cq" placeholder="Müşteri ara" value="${esc(cariQ)}" style="width:100%;padding:9px;border:1px solid var(--cizgi);border-radius:8px;margin:8px 0 4px;font-size:15px">
-   ${L.length?L.map(m=>`<div class="mus ac" style="cursor:pointer"><span>${esc(m.ad)}<br><small>son tahsilat ${t8(m.sonTahsilat)}</small></span><span style="text-align:right;white-space:nowrap">${cariDurum(m)}</span></div>
+   ${L.length?L.map(m=>`<div class="mus ac" style="cursor:pointer"><span>${esc(m.ad)}<br><small>son tahsilat ${t8(m.sonTahsilat)}${m.vadeOn?` · vade ${m.vade} gün`:''}</small></span><span style="text-align:right;white-space:nowrap">${cariDurum(m)}</span></div>
      <div hidden style="background:var(--zemin);border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:12.5px">
       <div style="display:flex;justify-content:space-between;padding:2px 0 6px;font-weight:600"><span>Açık bakiye</span><span>${tl(m.acik)}</span></div>
       ${m.fat.map(f=>`<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-top:1px solid var(--cizgi)"><span>${t8(f.t)} · ${esc(f.no)}<br><small style="color:var(--gri)">vade ${t8(f.vade)}</small></span><span style="text-align:right">${tl(f.v)}<br>${fatDurum(f)}</span></div>`).join('')}
-      ${ia?iltHtml(m,b):''}<div class="dl" data-kod="${esc(m.kod)}"></div>
+      ${b&&window.vtHtml?vtHtml(m):''}${ia?iltHtml(m,b):''}<div class="dl" data-kod="${esc(m.kod)}"></div>
       ${V.fb&&V.fb.yazar?`<div class="dbtn" data-kod="${esc(m.kod)}" data-ad="${esc(m.ad)}"><button data-d="tahsil">✅ Ödeme alındı</button><button data-d="soz">📅 Ödeme sözü</button><button data-d="not">📝 Not</button></div>`:''}</div>`).join(''):'<div class="bos">Bu süzgeçte müşteri yok.</div>'}</div>`;}
-function cariEkran(b){setTimeout(()=>{donusBagla(b);if(window.iltHtml)iltBagla(b);
+function cariEkran(b){setTimeout(()=>{donusBagla(b);if(window.iltHtml)iltBagla(b);if(window.vtBagla)vtBagla();
     document.querySelectorAll('.cf button').forEach(x=>x.onclick=()=>{if(x.dataset.f)cariF=x.dataset.f;if(x.dataset.s)cariS=x.dataset.s;ciz();});
     const q=$('#cq');if(q){q.oninput=()=>{cariQ=q.value;const p=q.selectionStart;ciz();const n=$('#cq');n.focus();n.setSelectionRange(p,p);};}},0);return cariListe(b.cari,b)+`<div class="kart"><h2>Son dönüşler</h2><div id="donusBolge"><div class="bos">Yükleniyor…</div></div></div>`;}
 function musteriEkran(b){const nA=b.almayanlar.length;
@@ -408,5 +408,6 @@ async function donusGenel(){const h=$('#donusGenel');if(!h)return;if(!V.fb){h.in
 </script>
 <script src="iletisim.js"></script>
 <script src="sogutucu.js" onload="window.sogHazir=1;dispatchEvent(new Event('sog'))" onerror="window.sogHazir=2;dispatchEvent(new Event('sog'))"></script>
+<script src="vade.js"></script>
 </body>
 </html>
