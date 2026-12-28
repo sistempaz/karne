@@ -116,6 +116,7 @@ async function coz(p,pw){const k0=await crypto.subtle.importKey('raw',new TextEn
   const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(p.i)},k,b64(p.c));return JSON.parse(new TextDecoder().decode(d));}
 async function yukle(pw){const ad=await dosyaAdi(pw);let r;
   try{r=await fetch('d/'+ad,{cache:'no-store'});}catch(e){r=null;}
+  if(r&&(r.status===404||r.status===410)){const c=await caches.open('karne-veri');await c.delete('d/'+ad);try{if(localStorage.getItem('karne_pw')===pw)localStorage.removeItem('karne_pw')}catch(_){}throw new Error('Şifre hatalı veya değiştirildi');} // şifre değişince/hesap kapanınca eski veri gösterilmez (kullanıcı 28.12.2026)
   if(!r||!r.ok){const c=await caches.open('karne-veri');r=await c.match('d/'+ad);if(!r)throw new Error(navigator.onLine?'Şifre hatalı':'İnternet yok, bu cihazda kayıtlı veri bulunamadı');$('#cd').hidden=false;}
   else{const c=await caches.open('karne-veri');await c.put('d/'+ad,r.clone());}
   return coz(await r.json(),pw);}
@@ -124,7 +125,7 @@ let V=null, sekme='ozet', secili=null, mAlt='almayan';
 $('#f').onsubmit=async e=>{e.preventDefault();const pw=$('#sifre').value.trim();if(!pw)return;$('#hata').textContent='Açılıyor…';
   try{V=await yukle(pw);try{localStorage.setItem('karne_pw',pw)}catch(_){}baslat();}catch(err){$('#hata').textContent=err.message||'Şifre hatalı';}};
 $('#cikis').onclick=()=>{try{localStorage.removeItem('karne_pw')}catch(_){}location.reload();};
-(async()=>{let pw=null;try{pw=localStorage.getItem('karne_pw')}catch(_){}if(pw){try{V=await yukle(pw);baslat();}catch(_){}}})();
+(async()=>{let pw=null;try{pw=localStorage.getItem('karne_pw')}catch(_){}if(pw){try{V=await yukle(pw);baslat();}catch(err){$('#hata').textContent=err.message||'';}}})();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 
 const SEKMELER=[['ozet','📊','Özet'],['hedef','🎯','Hedef'],['musteri','👥','Müşteri'],['vadesi','⏰','Vadesi geçen'],['cari','💰','Cari'],['kamp','🏷️','Kampanya']];
